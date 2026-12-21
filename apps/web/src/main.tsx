@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react'
+import {lazy,Suspense,useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Fingerprint,KeyRound,ArrowLeft,LockKeyhole,Globe,Sun,Moon,Monitor,ShieldCheck} from 'lucide-react'
 import type {Session} from '@msf/shared'
@@ -29,6 +29,7 @@ function Login({t,login}:{t:Translate,login:(s:Session)=>void}){
  <small><ShieldCheck size={16}/>{t('Khusus anggota yang diundang','Invited members only')}</small>
  </form></section></main>
 }
+const Workspace=lazy(()=>import('./Workspace'))
 function App(){
  const [session,setSession]=useState<Session|null>(null)
  const [lang,setLang]=useState(localStorage.getItem('lang')==='en'?'en':'id')
@@ -45,6 +46,6 @@ function App(){
  },[session])
  const controls=<div className="controls"><Button variant="ghost" aria-label={t('English','Bahasa Indonesia')} onClick={()=>setLang(lang==='id'?'en':'id')}><Globe size={16}/>{lang.toUpperCase()}</Button>
  <Button variant="ghost" aria-label={t('Ganti tema','Change theme')+' · '+theme} onClick={()=>setTheme(theme==='system'?'dark':theme==='dark'?'light':'system')}>{theme==='dark'?<Moon size={18}/>:theme==='light'?<Sun size={18}/>:<Monitor size={18}/>}</Button></div>
- return session?<div>{session.family}<Button onClick={async()=>{await request('/auth/logout','POST',{all:false});clear()}}>Keluar</Button></div>:<><div className="top">{controls}</div><Login t={t} login={setSession}/></>
+ return session?<Suspense fallback={<p aria-busy="true">{t('Memuat…','Loading…')}</p>}><Workspace session={session} t={t} controls={controls} clear={clear}/></Suspense>:<><div className="top">{controls}</div><Login t={t} login={setSession}/></>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
