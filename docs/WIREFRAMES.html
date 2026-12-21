@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>My Small Family · Phase 0 design study</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf2f3;color:#102b29;font:15px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+header,section{width:min(1240px,96%);margin:32px auto}header,.flex,.row,.nav,.stats,.segments,.quick,.bottom{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1,h2,h3,p{margin:0}h1{font-size:24px;letter-spacing:-.7px}h2{font-size:21px;letter-spacing:-.4px}h3{font-size:16px}small,.muted,p{color:#516475}small{font-size:13px}
+.label{font-weight:700;color:#046749;font-size:12px;letter-spacing:1.5px;text-transform:uppercase}article,aside,.panel,.phone,.sheet{background:white}article,.phone{border-radius:20px;overflow:hidden;border:1px solid #d2dedb}
+article{display:grid;grid-template-columns:212px 1fr}.nav{justify-content:flex-start;min-height:44px;padding:0 12px;color:#475569;font-size:14px}.nav svg,.flex svg,.bottom svg,svg.icon{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+aside{border-right:1px solid #e5eceb;padding:24px 14px;display:flex;flex-direction:column;gap:5px}.logo{display:flex;align-items:center;gap:8px;font-weight:750;font-size:16px;letter-spacing:-.5px;margin:0 0 24px 6px}.logo svg{width:31px;height:31px}.selected{background:#e4f6ef;color:#065e44;font-weight:650;border-radius:12px}.spacer{flex:1}.tag,.avatar{display:inline-grid;place-items:center;background:#e3f5ef;color:#065d46;font-size:13px;font-weight:650;min-width:24px;border-radius:8px}.avatar{height:36px;width:36px;border-radius:50%;flex-shrink:0}.nav .tag{margin-left:auto}
+main{min-width:0;background:#f8fafb;padding:28px}.action,.chip,.field{display:flex;gap:8px;align-items:center;justify-content:center;border-radius:12px;min-height:44px;background:white;padding:8px 14px;font-weight:600;font-size:14px;border:1px solid #dbe4e5}.action{background:#047857;color:white;border:none}.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;margin-top:22px}.panel{padding:20px;border:1px solid #e1e8e8;border-radius:16px;min-width:0}.balance{background:#064e3b;color:white;border:none}.balance small,.balance .muted{color:#d2eee4}.big{font-size:clamp(24px,2.4vw,33px);font-weight:650;letter-spacing:-1px;margin:4px 0}.stats{gap:14px;flex-wrap:wrap;margin-top:16px}.stats strong,.stats small,.row small{display:block}.stats strong{font-size:16px}.track{height:9px;border-radius:9px;background:#e8f0ee;margin:14px 0}.track div{height:100%;width:65%;background:#059669;border-radius:inherit}.positive{color:#047857}.negative{color:#b91c1c}.legend{font-size:12px;margin:10px 0;color:#516475}.legend b{color:#047857}.legend span{color:#b45309}.chart{width:100%;display:block}.row{justify-content:flex-start;min-height:56px;gap:10px;border-bottom:1px solid #edf1f3;padding:8px 0;font-size:14px}.row:last-child{border:0}.row strong{margin-left:auto;white-space:nowrap}.row svg{width:20px;height:20px;flex-shrink:0}.row .avatar{padding:0}.row .avatar{background:#f1f5f9;color:#475569}.span{grid-column:1/-1}.dash{display:flex;justify-content:space-between;gap:12px;align-items:center}.dash p{font-size:14px}.phones{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:18px}.phone{display:flex;flex-direction:column;background:#f8fafb;min-width:0}.inner,.sheet{padding:18px}.phone .panel{padding:16px;margin-top:16px}.phone .big{font-size:26px}.phone .stats strong{font-size:14px}.phone .stats{gap:6px}.bottom{margin-top:auto;gap:0;background:white;border-top:1px solid #e3ebea;padding:10px 6px}.bottom div{text-align:center;flex:1;font-size:11px;color:#475569;min-height:44px}.bottom svg{display:block;margin:4px auto}.bottom b{background:#047857;color:white;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;margin:-14px auto 3px;font-size:24px}.phone:nth-child(2){background:#cbd9d5}.sheet{border-radius:24px 24px 0 0;flex:1}.handle{background:#d8e1e1;width:42px;height:4px;border-radius:5px;margin:-6px auto 14px}.segments{gap:0;font-size:13px;margin:16px 0;background:#f1f5f9;border-radius:12px}.segments span{text-align:center;flex:1;padding:13px 6px}.segments .selected{background:#064e3b;color:white}.field{justify-content:space-between;margin:10px 0;font-size:14px}.field small{font-weight:400}.note{background:#fff6dd;color:#82490e;margin:12px 0;padding:12px;border-radius:12px;font-size:14px}.pair{display:grid;gap:8px;grid-template-columns:1fr 1fr}.center{text-align:center}.phone .chip{padding:8px}.phone .action{margin:10px 0}.phone p{font-size:14px}.phone h2{font-size:19px}.caption{margin:16px 0}.onlysmall{display:none}
+@media(max-width:1100px){.phones{grid-template-columns:repeat(2,minmax(0,1fr))}article{grid-template-columns:178px 1fr}aside{padding:20px 6px}main{padding:16px}.logo{font-size:14px}.panel{padding:14px}.grid{gap:12px}.stats strong{font-size:14px}}
+@media(max-width:940px){article{grid-template-columns:1fr}aside{display:none}.onlysmall{display:block}.grid{grid-template-columns:1.3fr 1fr}}
+@media(max-width:710px){header,.dash,.quick{align-items:flex-start;flex-wrap:wrap}.phones{grid-template-columns:1fr;max-width:410px;margin:auto}.grid{grid-template-columns:1fr}header,section{margin:18px auto}main,.inner,.sheet{padding:14px}.phone .panel{padding:13px}.phones{gap:16px}.caption{font-size:14px}h1{font-size:21px}.row{font-size:13px}.row small{font-size:12px}.action,.chip{padding:8px 10px;font-size:13px}.flex{gap:6px}.phone .stats{gap:10px}.phone .big{font-size:24px}.grid .stats{gap:8px}.phone .field{padding:8px}.row .avatar{width:30px;height:30px}.pair{gap:6px}.nav{font-size:13px}}
+</style>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="home" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3z"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M4 7h16l-4-4M20 17H4l4 4"/></symbol>
+<symbol id="chart" viewBox="0 0 24 24"><path d="M4 20V12m7 8V4m7 16V8"/></symbol>
+<symbol id="budget" viewBox="0 0 24 24"><path d="M10 3a9 9 0 1 0 11 11H10zM14 2v8h8a9 9 0 0 0-8-8Z"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m7 12 3 3 7-7"/></symbol>
+<symbol id="wallet" viewBox="0 0 24 24"><path d="M20 7H5a2 2 0 0 1 0-4h12v4M3 5v14a2 2 0 0 0 2 2h15V7m0 5h-5v4h5"/></symbol>
+<symbol id="goal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></symbol>
+<symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V3l-5 5m5-5 5 5M3 15v5h18v-5"/></symbol>
+<symbol id="more" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="bag" viewBox="0 0 24 24"><path d="M4 8h16l1 13H3zM9 10V6a3 3 0 0 1 6 0v4"/></symbol>
+</defs></svg>
+<header><div><div class="label">My Small Family &nbsp; / &nbsp; Phase 0</div><h1>Overview, quick entry &amp; review</h1></div><p>Static wireframes · Fictional figures · No live controls</p></header>
+<section>
+<div class="caption"><b>01 &nbsp; Desktop</b> &nbsp; Current balance stays separate from period activity. The primary action stays in reach.</div>
+<article lang="id">
+<aside>
+<div class="logo"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#064e3b"/><path d="M6 17 16 8l10 9M11 15v8h10v-8" stroke="#e9fff7" fill="none" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>My Small Family</div>
+<div class="nav selected"><svg><use href="#home"/></svg>Ringkasan</div>
+<div class="nav"><svg><use href="#list"/></svg>Transaksi</div>
+<div class="nav"><svg><use href="#chart"/></svg>Analisis</div>
+<div class="nav"><svg><use href="#budget"/></svg>Anggaran</div>
+<div class="nav"><svg><use href="#check"/></svg>Tinjauan <span class="tag">2</span></div>
+<div class="nav"><svg><use href="#wallet"/></svg>Dompet</div>
+<div class="nav"><svg><use href="#goal"/></svg>Target tabungan</div>
+<div class="nav"><svg><use href="#upload"/></svg>Impor</div>
+<div class="spacer"></div>
+<div class="nav"><svg><use href="#more"/></svg>Pengaturan</div>
+<div class="nav"><span class="avatar">AN</span><div>Anisa<br><small>Pemilik</small></div></div>
+</aside>
+<main>
+<div class="quick"><div><small>Keluarga Nusa</small><h2>Ringkasan</h2></div><div class="flex"><div class="chip">Des 2026 ⌄</div><div class="action">＋ Catat transaksi</div></div></div>
+<div class="grid">
+<div class="panel balance"><div class="flex">Saldo saat ini <svg><use href="#eye"/></svg></div><div class="big">Rp24.850.000</div><small>4 dompet · 21 Des 2026</small>
+<div class="stats"><div><small>Pemasukan</small><strong>+12.000.000</strong></div><div><small>Pengeluaran</small><strong>−7.800.000</strong></div><div><small>Arus kas bersih</small><strong>+4.200.000</strong></div></div></div>
+<div class="panel"><div class="flex"><h3>Anggaran Desember</h3><span class="positive">65%</span></div><div class="big">Rp4.200.000</div><small>tersisa dari Rp12.000.000</small><div class="track"><div></div></div><small>Rp7.800.000 terpakai · Sesuai batas</small></div>
+<div class="panel"><div class="flex"><h3>Arus kas</h3><small>6 bulan · juta Rp</small></div><div class="legend"><b>■ Pemasukan</b> &nbsp; <span>■ Pengeluaran</span></div>
+<svg class="chart" viewBox="0 0 440 158" role="img" aria-label="Desember, pemasukan 12 juta dan pengeluaran 7,8 juta rupiah">
+<path d="M26 12H436M26 72H436M26 132H436" stroke="#dbe5e5" fill="none"/>
+<g fill="#047857"><rect x="40" y="32" width="17" height="100" rx="4"/><rect x="110" y="12" width="17" height="120" rx="4"/><rect x="180" y="22" width="17" height="110" rx="4"/><rect x="250" y="22" width="17" height="110" rx="4"/><rect x="320" y="12" width="17" height="120" rx="4"/><rect x="390" y="12" width="17" height="120" rx="4"/></g>
+<g fill="#c36a0e"><rect x="61" y="54" width="17" height="78" rx="4"/><rect x="131" y="41" width="17" height="91" rx="4"/><rect x="201" y="52" width="17" height="80" rx="4"/><rect x="271" y="37" width="17" height="95" rx="4"/><rect x="341" y="44" width="17" height="88" rx="4"/><rect x="411" y="54" width="17" height="78" rx="4"/></g>
+<g fill="#526577" font-size="12"><text x="0" y="16">12</text><text x="6" y="76">6</text><text x="6" y="134">0</text><text x="50" y="152">Jul</text><text x="116" y="152">Agu</text><text x="189" y="152">Sep</text><text x="258" y="152">Okt</text><text x="326" y="152">Nov</text><text x="398" y="152">Des</text></g></svg></div>
+<div class="panel"><div class="flex"><h3>Transaksi terbaru</h3><small class="positive">Lihat semua →</small></div>
+<div class="row"><span class="avatar"><svg class="icon" viewBox="0 0 24 24"><use href="#bag"/></svg></span><div>Belanja harian<small>Makanan · Utama</small></div><strong class="negative">−Rp185.000</strong></div>
+<div class="row"><span class="avatar"><svg class="icon" viewBox="0 0 24 24"><use href="#list"/></svg></span><div>Ke tabungan<small>Transfer internal</small></div><strong>Rp500.000</strong></div>
+<div class="row"><span class="avatar"><svg class="icon" viewBox="0 0 24 24"><use href="#wallet"/></svg></span><div>Proyek lepas<small>Pemasukan · Utama</small></div><strong class="positive">+Rp750.000</strong></div></div>
+<div class="panel span dash"><div><h3>35% pemasukan tersisa bulan ini</h3><p>Rp4.200.000 dari Rp12.000.000 setelah pengeluaran.</p></div><div class="chip">Tinjau 2 draf →</div></div>
+</div></main></article>
+</section>
+<section>
+<div class="caption"><b>02 &nbsp; Mobile</b> &nbsp; Check the household, record a purchase, then resolve an agent draft. Each screen is a separate example.</div>
+<div class="phones" lang="id">
+<div class="phone"><div class="inner">
+<div class="flex"><div><small>Keluarga Nusa</small><h2>Ringkasan</h2></div><span class="avatar">AN</span></div>
+<div class="panel balance"><div class="flex">Saldo saat ini <svg><use href="#eye"/></svg></div><div class="big">Rp24.850.000</div><small>4 dompet · 21 Des 2026</small><div class="stats"><div><small>Masuk · Des</small><strong>+12.000.000</strong></div><div><small>Keluar · Des</small><strong>−7.800.000</strong></div></div></div>
+<div class="panel"><div class="flex"><h3>Sisa anggaran</h3><b>Rp4.200.000</b></div><div class="track"><div></div></div><small>65% terpakai · Desember</small></div>
+<div class="panel"><h3>Terbaru</h3><div class="row"><div>Belanja harian<small>Makanan</small></div><strong class="negative">−Rp185.000</strong></div><div class="row"><div>Ke tabungan<small>Transfer internal</small></div><strong>Rp500.000</strong></div></div>
+</div><div class="bottom"><div><svg><use href="#home"/></svg>Beranda</div><div><svg><use href="#list"/></svg>Aktivitas</div><div><b>+</b>Catat</div><div><svg><use href="#chart"/></svg>Analisis</div><div><svg><use href="#more"/></svg>Lainnya</div></div></div>
+<div class="phone"><div class="inner"><small>Ringkasan · Keluarga Nusa</small></div><div class="sheet"><div class="handle"></div><div class="flex"><h2>Catat transaksi</h2><span>✕</span></div>
+<div class="segments"><span class="selected">Keluar</span><span>Masuk</span><span>Transfer</span></div>
+<small>Jumlah</small><div class="big">Rp75.000</div>
+<div class="field"><small>Kategori</small> Makanan ⌄</div><div class="field"><small>Dompet</small> Utama ⌄</div><div class="field"><small>Tanggal</small> Hari ini ⌄</div><div class="field"><small>Keterangan</small> Makan siang</div><div class="field">Detail lainnya <span>＋</span></div>
+<div class="action">Simpan pengeluaran</div><div class="chip">Simpan dan catat lagi</div></div></div>
+<div class="phone"><div class="inner">
+<div class="flex"><h2>Tinjau draf</h2><small>1 dari 2</small></div>
+<div class="panel"><div class="flex"><small>Agen · 21 Des 2026</small><span class="tag">&nbsp; Draf &nbsp;</span></div><div class="big">Rp150.000</div><h3>Popok bayi</h3><p>Anak · Utama · Pengeluaran</p><div class="note">Kemungkinan duplikat. Periksa transaksi dengan nominal dan tanggal yang sama.</div><div class="row"><div>Popok bayi<small>Manual · 21 Des</small></div><strong>Rp150.000</strong></div><div class="chip">Bandingkan rincian</div></div>
+<div class="caption"><p>Saldo belum berubah. Pastikan kedua catatan memang berbeda sebelum menyetujui.</p></div><div class="pair"><div class="chip negative">Tolak draf</div><div class="chip">Ubah</div></div><div class="action">Tandai berbeda dan lanjutkan</div><small>Konfirmasi akhir pada langkah berikutnya.</small></div></div>
+</div>
+</section>
+</html>

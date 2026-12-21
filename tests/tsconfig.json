@@ -1,0 +1,1 @@
+{"extends":"../tsconfig.json","compilerOptions":{"types":["node"],"lib":["ES2023","DOM"],"allowJs":true},"include":["*.ts","../playwright.config.ts"]}

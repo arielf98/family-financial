@@ -1,0 +1,11 @@
+{
+ "$schema":"./node_modules/wrangler/config-schema.json",
+ "name":"msf-local",
+ "main":"src/index.ts",
+ "compatibility_date":"2026-12-16",
+ "workers_dev":false,
+ "preview_urls":false,
+ "send_metrics":false,
+ "vars":{"APP_ORIGIN":"http://localhost:5173","VERSION":"local"},
+ "d1_databases":[{"binding":"DB","database_name":"msf-local","database_id":"00000000-0000-4000-8000-000000000001","migrations_dir":"../../packages/database/migrations","remote":false}]
+}
