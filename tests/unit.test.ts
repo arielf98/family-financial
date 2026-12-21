@@ -18,6 +18,7 @@ test("integer sums remain exact, exclude hidden and archived balances", () => {
     name: "A",
     kind: "cash",
     opening: "999999999999",
+    balance: "999999999999",
     opened: "2026-01-01",
     archived: 0,
     version: 1,
@@ -54,3 +55,22 @@ test("normalize names, reject unknown fields and privileged invitations", () => 
     }).success,
   ).toBe(false);
 });
+
+import {summary,posting,prior,range} from '../packages/shared/src'
+test('exact net cash and integer percentage half ties',()=>{
+ expect(summary('0','-450')).toEqual({expenses:'-450',income:'0',flow:'450',savingsBps:null})
+ expect(summary('20000','19999').savingsBps).toBe('1')
+ expect(summary('20000','20001').savingsBps).toBe('-1')
+ expect(summary('9007199254740993','9007199254740992').flow).toBe('1')
+})
+test('calendar periods handle leap days and shorter months',()=>{
+ expect(prior('2024-03-01','2024-03-31')).toEqual({from:'2024-02-01',to:'2024-02-29'})
+ expect(prior('2026-01-01','2026-01-05')).toEqual({from:'2025-12-01',to:'2025-12-05'})
+ expect(range.safeParse({from:'2026-02-29',to:'2026-03-01'}).success).toBe(false)
+ expect(range.safeParse({from:'2024-01-01',to:'2025-01-01'}).success).toBe(false)
+})
+test('postings require correct references and reject unsafe monetary input',()=>{
+ const tx={kind:'transfer',wallet:crypto.randomUUID(),destination:crypto.randomUUID(),amount:'1',day:'2026-01-01'}
+ expect(posting.safeParse(tx).success).toBe(true)
+ for(const extra of [{amount:'0'},{amount:'1.5'},{amount:12},{destination:tx.wallet},{fee:'-1'},{category:tx.wallet},{status:'posted'},{source:'agent'},{kind:'income'}])expect(posting.safeParse({...tx,...extra}).success).toBe(false)
+})

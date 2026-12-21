@@ -242,7 +242,7 @@ function Home({ session, t, controls, clear }: Props) {
                   <>
                     <section className="balance">
                       <div className="bar">
-                        {t("Total saldo awal", "Total opening balance")}
+                        {t("Total saldo saat ini", "Total current balance")}
                         <Button
                           className="hover:bg-emerald-800"
                           variant="ghost"
@@ -287,7 +287,7 @@ function Home({ session, t, controls, clear }: Props) {
                                 t(" · Dikecualikan", " · Excluded")}
                             </small>
                           </div>
-                          <strong>{money(BigInt(w.opening))}</strong>
+                          <strong>{money(BigInt(w.balance))}</strong>
                           {actions(w)}
                         </div>
                       ))}

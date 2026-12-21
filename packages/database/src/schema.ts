@@ -14,7 +14,7 @@ const num = (name: string) => integer(name).notNull();
 const role = () =>
   text("role", { enum: ["owner", "member", "viewer"] }).notNull();
 const exp = () => num("expires");
-export const workspaces = table("workspaces", { id: id(), name: str("name") });
+export const workspaces = table("workspaces", { id: id(), name: str("name"), revision:num("revision").default(0) });
 const space = () => str("workspace").references(() => workspaces.id);
 export const members = table(
   "members",
@@ -185,3 +185,38 @@ export const audit = table(
     index("audit_resource").on(t.workspace, t.resource, t.created),
   ],
 );
+
+export const periods=table('financial_periods',{
+ workspace:space(),month:str('month'),closed:num('closed').default(0)
+},t=>[uniqueIndex('period_scope').on(t.workspace,t.month),check('period_close',sql`closed in (0,1)`)])
+export const transactions=table('transactions',{
+ id:id(),workspace:space(),kind:str('kind'),amount:num('amount'),day:str('day'),wallet:str('wallet'),destination:text('destination'),category:text('category'),member:str('member'),creator:str('creator'),created:num('created'),source:str('source').default('manual'),status:str('status').default('posted'),version:num('version').default(1),description:str('description').default(''),merchant:str('merchant').default(''),notes:str('notes').default(''),tags:str('tags').default(''),reference:str('reference').default(''),classification:text('classification'),related:text('related'),replaces:text('replaces')
+},t=>[
+ uniqueIndex('tx_scope').on(t.workspace,t.id),
+ uniqueIndex('tx_opening').on(t.workspace,t.wallet).where(sql`kind='opening'`),
+ uniqueIndex('tx_replaced').on(t.workspace,t.replaces),
+ uniqueIndex('tx_fee').on(t.workspace,t.related).where(sql`kind='fee'`),
+ index('tx_dates').on(t.workspace,t.day,t.created,t.id),
+ index('tx_posted').on(t.workspace,t.status,t.day),
+ index('tx_wallet').on(t.workspace,t.wallet,t.status,t.day),
+ index('tx_destination').on(t.workspace,t.destination,t.status,t.day),
+ index('tx_categories').on(t.workspace,t.category,t.status,t.day),
+ index('tx_related').on(t.workspace,t.related,t.status),
+ foreignKey({columns:[t.workspace,t.wallet],foreignColumns:[wallets.workspace,wallets.id]}),
+ foreignKey({columns:[t.workspace,t.destination],foreignColumns:[wallets.workspace,wallets.id]}),
+ foreignKey({columns:[t.workspace,t.category],foreignColumns:[categories.workspace,categories.id]}),
+ foreignKey({columns:[t.workspace,t.member],foreignColumns:[members.workspace,members.id]}),
+ foreignKey({columns:[t.workspace,t.creator],foreignColumns:[members.workspace,members.id]}),
+ foreignKey({columns:[t.workspace,t.related],foreignColumns:[t.workspace,t.id]}),
+ foreignKey({columns:[t.workspace,t.replaces],foreignColumns:[t.workspace,t.id]}),
+ check('tx_integer',sql`typeof(amount)='integer' AND amount BETWEEN 1 AND 999999999999`),
+ check('tx_day',sql`length(day)=10 AND date(day,'+0 days') IS day`),
+ check('tx_status',sql`status IN ('posted','voided','draft','rejected','pending_review')`),
+ check('tx_shape',sql`(kind='transfer' AND destination IS NOT NULL AND destination<>wallet AND category IS NULL AND related IS NULL)
+ OR (destination IS NULL AND (
+ (kind IN ('income','expense') AND category IS NOT NULL AND related IS NULL)
+ OR (kind='refund' AND category IS NOT NULL AND related IS NOT NULL)
+ OR (kind='fee' AND related IS NOT NULL AND category IS NULL)
+ OR (kind='opening' AND category IS NULL AND related IS NULL AND status='posted' AND source='system')
+ ))`)
+])

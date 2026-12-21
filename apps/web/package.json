@@ -8,27 +8,28 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5",
+    "@hookform/resolvers": "^7",
     "@msf/shared": "workspace:*",
     "@simplewebauthn/browser": "^14",
-    "react": "^19",
-    "react-dom": "^19",
-    "react-router": "^8",
     "@tanstack/react-query": "^5",
-    "@hookform/resolvers": "^7",
-    "react-hook-form": "^7",
-    "zod": "^4",
-    "lucide-react": "^1",
+    "@tanstack/react-table": "8.21.3",
     "class-variance-authority": "^0.7",
     "clsx": "^2",
+    "lucide-react": "^1",
+    "react": "^19",
+    "react-dom": "^19",
+    "react-hook-form": "^7",
+    "react-router": "^8",
     "tailwind-merge": "^3",
-    "@fontsource-variable/inter": "^5"
+    "zod": "^4"
   },
   "devDependencies": {
-    "vite": "^8",
-    "@vitejs/plugin-react": "^6",
+    "@tailwindcss/vite": "^4",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6",
     "tailwindcss": "^4",
-    "@tailwindcss/vite": "^4"
+    "vite": "^8"
   }
 }

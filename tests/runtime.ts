@@ -5,7 +5,7 @@ export const origin = "http://localhost:5173";
 export const secret = () => randomBytes(32).toString("hex");
 export const hash = (value: string) =>
   createHash("sha256").update(value).digest("hex");
-export async function runtime(port?: number) {
+export async function runtime(port?: number, beforeLedger?: (db:Awaited<ReturnType<Miniflare["getD1Database"]>>)=>Promise<void>) {
   const mf = new Miniflare(
     convertV4MiniflareOptions({
       port,
@@ -22,6 +22,7 @@ export async function runtime(port?: number) {
   for (const file of readdirSync(directory)
     .filter((name) => name.endsWith(".sql"))
     .sort()) {
+    if(file.startsWith("0001_"))await beforeLedger?.(db);
     const statements = readFileSync(directory + "/" + file, "utf8")
       .split("--> statement-breakpoint")
       .map((s) => s.trim())
@@ -32,7 +33,7 @@ export async function runtime(port?: number) {
   const code = secret();
   await db.batch([
     db
-      .prepare("INSERT INTO workspaces VALUES (?, 'Keluarga Nusa')")
+      .prepare("INSERT INTO workspaces(id,name) VALUES (?, 'Keluarga Nusa')")
       .bind(workspace),
     db
       .prepare(

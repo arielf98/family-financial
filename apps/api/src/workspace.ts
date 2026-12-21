@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Hono } from "hono";
-import { and, eq, asc } from "drizzle-orm";
+import ledger from "./ledger";
+import { and, eq, asc, sql, getTableColumns } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { wallets, categories, members } from "@msf/database";
 import {
@@ -39,12 +40,13 @@ const slug = (name: string) => name.toLowerCase();
 app.use("*", async (c, next) => {
   const s = await identify(c);
   if (s.workspace !== c.req.param("workspace")) throw missing();
-  if (c.req.method !== "GET") {
+  if (c.req.method !== "GET" && !(c.req.method==="POST" && c.req.path.endsWith("/transactions/search"))) {
     if (s.role === "viewer") throw forbidden();
     await throttle(c, "write", s.id, 60, 60);
   }
   await next();
 });
+app.route("/",ledger);
 app.get("/foundation", async (c) => {
   const w = c.var.session.workspace,
     db = dbFor(c);
@@ -61,7 +63,10 @@ app.get("/foundation", async (c) => {
       .orderBy(asc(categories.name))
       .limit(300),
     db
-      .select()
+      .select({...getTableColumns(wallets),
+        balance:sql<string>`CAST(coalesce((SELECT sum(delta) FROM movements m WHERE m.wallet=${wallets.id} AND m.workspace=${wallets.workspace} AND m.day<=${jakartaDate(new Date())}),0) AS TEXT)`,
+        openingValue:sql<string>`CAST(coalesce((SELECT amount FROM transactions t WHERE t.wallet=${wallets.id} AND t.workspace=${wallets.workspace} AND t.kind='opening'),0) AS TEXT)`
+       })
       .from(wallets)
       .where(eq(wallets.workspace, w))
       .orderBy(asc(wallets.name))
@@ -70,9 +75,9 @@ app.get("/foundation", async (c) => {
   return ok(c, {
     members: people,
     categories: cats,
-    wallets: accounts.map((row) => ({
+    wallets: accounts.map(({openingValue,...row}) => ({
       ...row,
-      opening: String(row.opening),
+      opening: openingValue,
       included: !!row.included,
     })),
   });
@@ -92,6 +97,7 @@ async function commit(
   after: unknown,
   key: string | null = null,
   hash: string | null = null,
+  extra:D1PreparedStatement[]=[],
 ) {
   const s = c.var.session;
   await c.env.DB.batch([
@@ -114,6 +120,8 @@ async function commit(
       key,
       hash,
     ),
+    ...extra,
+    c.env.DB.prepare("UPDATE workspaces SET revision=revision+1 WHERE id=?").bind(s.workspace)
   ]);
 }
 app.post("/invitations", async (c) => {
@@ -202,11 +210,11 @@ app.post("/wallets", async (c) => {
   const existing = await replay(c, key, hash);
   if (existing) return existing;
   const w = c.var.session.workspace,
-    resource = crypto.randomUUID();
+    resource = crypto.randomUUID(),day=jakartaDate(new Date());
   const stmt = c.env.DB.prepare(
     `INSERT INTO wallets(id,workspace,name,normalized,kind,icon,color,owner,included,opening,opened)
- SELECT ?,?,?,?,?,?,?,?,?,CAST(? AS INTEGER),? WHERE EXISTS(SELECT 1 FROM members WHERE id=? AND workspace=? AND disabled=0)
- AND (SELECT count(*) FROM wallets WHERE workspace=?)<50`,
+ SELECT ?,?,?,?,?,?,?,?,?,0,? WHERE EXISTS(SELECT 1 FROM members WHERE id=? AND workspace=? AND disabled=0)
+ AND (SELECT count(*) FROM wallets WHERE workspace=?)<50 AND NOT EXISTS (SELECT 1 FROM financial_periods WHERE workspace=? AND closed=1 AND month>=?)`,
   ).bind(
     resource,
     w,
@@ -217,14 +225,15 @@ app.post("/wallets", async (c) => {
     data.color,
     data.owner,
     Number(data.included),
-    data.opening,
-    jakartaDate(new Date()),
+    day,
     data.owner,
     w,
-    w,
+    w,w,day.slice(0,7),
   );
   try {
-    await commit(c, stmt, "create-wallet", resource, null, data, key, hash);
+    const opening=data.opening==='0'?[]:[c.env.DB.prepare(`INSERT INTO transactions(id,workspace,kind,amount,day,wallet,member,creator,created,source)
+ VALUES(?,?,'opening',CAST(? AS INTEGER),?,?,?,?,unixepoch(),'system')`).bind(crypto.randomUUID(),w,data.opening,day,resource,data.owner,c.var.session.id)]
+ await commit(c, stmt, "create-wallet", resource, null, data, key, hash,opening);
   } catch (error) {
     const retry = await replay(c, key, hash);
     if (retry) return retry;
@@ -365,11 +374,11 @@ for (const table of ["categories", "wallets"] as const) {
       data = await body(c, archive);
     const old = await find(c, table, resource);
     if (old.version !== data.version) throw stale();
-    if (old.opening) throw new Problem(409, "NON_ZERO");
+    if(table==='wallets'&&await c.env.DB.prepare('SELECT 1 FROM movements WHERE workspace=? AND wallet=? GROUP BY wallet HAVING sum(delta)<>0').bind(w,resource).first())throw new Problem(409,'NON_ZERO')
     const stmt =
       table === "wallets"
         ? c.env.DB.prepare(
-            "UPDATE wallets SET archived=1,version=version+1 WHERE workspace=? AND id=? AND version=? AND archived=0 AND opening=0",
+            "UPDATE wallets SET archived=1,version=version+1 WHERE workspace=? AND id=? AND version=? AND archived=0 AND coalesce((SELECT sum(delta) FROM movements WHERE workspace=wallets.workspace AND wallet=wallets.id),0)=0",
           ).bind(w, resource, data.version)
         : c.env.DB.prepare(
             `UPDATE categories SET archived=1,version=version+1 WHERE workspace=? AND id=? AND version=? AND archived=0
