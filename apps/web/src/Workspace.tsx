@@ -108,7 +108,7 @@ function Home({session,t,controls,clear}:Props){
  <Button variant="ghost" aria-label={t('Arsipkan ','Archive ')+row.name} onClick={()=>setAction({kind:'archive',item:row})}><Archive size={17}/></Button></div>:null
  return <div className={'shell '+(collapsed?'compact':'')}>
  <aside><Brand/><Button variant="ghost" className="collapse" aria-label={t('Ubah navigasi','Toggle navigation')} onClick={()=>setCollapsed(!collapsed)}><Menu size={20}/></Button>
- <nav>{nav.map(n=><NavLink key={n.to} to={n.to} aria-label={n.title} end onClick={()=>setError('')}><n.icon size={20}/><span>{n.title}</span></NavLink>)}</nav>
+ <nav>{nav.map(n=><NavLink key={n.to} to={n.to} aria-label={n.title} end onClick={()=>{setError('');void query.refetch()}}><n.icon size={20}/><span>{n.title}</span></NavLink>)}</nav>
  <div className="profile"><b>{session.name}</b><small>{roleName(session.role,t)}</small></div></aside>
  <main className="content"><header className="bar"><strong>{session.family}</strong>{controls}<Button variant="ghost" aria-label={t('Keluar','Sign out')} onClick={()=>logout()}><LogOut size={18}/></Button></header>
  <div className="page">
