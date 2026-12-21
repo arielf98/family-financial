@@ -36,7 +36,7 @@ function App(){
  const [theme,setTheme]=useState(localStorage.getItem('theme')??'system')
  const t:Translate=(id,en)=>lang==='id'?id:en
  useEffect(()=>{document.documentElement.lang=lang;document.documentElement.dataset.theme=theme;localStorage.setItem('lang',lang);localStorage.setItem('theme',theme)},[lang,theme])
- function clear(){forget();setSession(null)}
+ function clear(){forget();setSession(null);window.history.replaceState(null,"","/")}
  useEffect(()=>{
  if(!session)return
  const timer=setTimeout(clear,session.expires*1000-Date.now())

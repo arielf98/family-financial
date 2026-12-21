@@ -1,3 +1,4 @@
+import {z} from 'zod'
 import {Hono} from 'hono'
 import {and,eq,asc} from 'drizzle-orm'
 import {drizzle} from 'drizzle-orm/d1'
@@ -50,6 +51,7 @@ app.post('/invitations',async c=>{
 })
 app.post('/members/:id/disable',async c=>{
  owner(c);fresh(c)
+ await body(c,z.strictObject({}))
  const member=parse(id,c.req.param('id')),w=c.var.session.workspace
  const found=await c.env.DB.prepare("SELECT id FROM members WHERE id=? AND workspace=? AND role!='owner' AND disabled=0").bind(member,w).first()
  if(!found)throw missing()

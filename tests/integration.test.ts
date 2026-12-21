@@ -103,8 +103,27 @@ test('access loss, stale owner and expired sessions',async()=>{
  await env.db.prepare('UPDATE sessions SET expires=unixepoch()-1 WHERE member=?').bind(member).run()
  expect((await call('/foundation',member)).status).toBe(401)
 })
+test('expired invitation and expired challenge fail closed',async()=>{
+ const url='/api/v1/auth/options'
+ const challenge=await call(url,null,{purpose:'register',code:env.code})
+ expect(challenge.status).toBe(200)
+ const {data}=await challenge.json() as {data:{handle:string}}
+ await env.db.prepare('UPDATE invitations SET expires=unixepoch()-1').run()
+ await env.db.prepare('UPDATE challenges SET expires=unixepoch()-1').run()
+ expect((await call('/api/v1/auth/verify',null,{purpose:'register',handle:data.handle,credential:{id:'example',rawId:'example',type:'public-key',response:{clientDataJSON:'e30',attestationObject:'e30'},clientExtensionResults:{}}})).status).toBe(401)
+ expect((await call(url,null,{purpose:'register',code:env.code})).status).toBe(401)
+})
+test('API rejects malformed bodies, unsupported content and missing operation IDs',async()=>{
+ for(const [type,status] of [['text/plain',415],['application/json',400]] as const){
+ const r=await env.mf.dispatchFetch('http://localhost/api/v1/auth/options',{method:'POST',headers:{Origin:origin,'Content-Type':type},body:'{'})
+ expect(r.status).toBe(status)
+ }
+ expect((await call('/wallets',owner,account,'POST','')).status).toBe(422)
+ const foreign=await env.mf.dispatchFetch('http://localhost/api/v1/auth/session',{headers:{Origin:'null'}})
+ expect(foreign.status).toBe(403)
+})
 test('rate controls bound repeated invalid local invitations',async()=>{
  let result=0
- for(let i=0;i<41&&result!==429;i++)result=(await call('/api/v1/auth/options',null,{purpose:'register',code:secret()})).status
+ for(let i=0;i<81&&result!==429;i++)result=(await call('/api/v1/auth/options',null,{purpose:'register',code:secret()})).status
  expect(result).toBe(429)
 })

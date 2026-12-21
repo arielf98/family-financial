@@ -1,8 +1,10 @@
-import { defineConfig } from 'vite'
+import { defineConfig,loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
 export default defineConfig(({mode})=>{
- const target=mode==='test'?'http://127.0.0.1:18787':'http://127.0.0.1:8787'
+ const url=loadEnv(mode,'.','VITE_API_URL').VITE_API_URL
+ if(url&&url!=='http://127.0.0.1:8787')throw Error('Only the local Worker origin is allowed during Phase 1')
+ const target=mode==='test'?'http://127.0.0.1:18787':url||'http://127.0.0.1:8787'
  const headers={'Content-Security-Policy':"default-src 'self'; connect-src "+target+"; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'",'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Permissions-Policy':'camera=(), microphone=(), geolocation=()'}
- return {plugins:[react(),tailwind()],preview:{headers},build:{sourcemap:false},define:{__API__:JSON.stringify(target)}}
+ return {plugins:[react(),tailwind()],server:{fs:{deny:['.env','.env.*','*.{crt,pem,key,sqlite,sqlite3,db}','**/.git/**','**/.wrangler/**','**/.dev.vars*']},headers:{'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"frame-ancestors 'none'; base-uri 'none'; object-src 'none'"}},preview:{headers},build:{sourcemap:false},define:{__API__:JSON.stringify(target)}}
 })
