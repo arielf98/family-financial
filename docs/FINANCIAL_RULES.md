@@ -1,5 +1,7 @@
 # Financial invariants and proposed policy
 
+**Phase 1 boundary** — Only dated, immutable opening amounts are available. The screen labels them explicitly. The temporary single source is the wallet row. No income or transaction API exists yet. See [migration boundary](DATABASE.md) before building the ledger.
+
 All operations share the same server-side transaction service. The examples below are acceptance fixtures. Product policy choices remain subject to approval.
 
 ## Money and time

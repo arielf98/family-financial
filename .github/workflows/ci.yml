@@ -47,6 +47,7 @@ jobs:
         if: steps.changes.outputs.run == 'true'
         run: |
           pnpm install --frozen-lockfile
+          pnpm audit --audit-level high
           pnpm lint
           pnpm format:check
           pnpm typecheck

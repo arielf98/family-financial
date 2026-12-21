@@ -5,7 +5,7 @@ One history under packages/database/migrations. Drizzle schema is the source for
 ## Prepare
 
 1. Generate a numbered SQL proposal with pnpm db:generate. Review SQL, foreign keys, uniqueness, triggers, index costs and null/default behavior. Confirm Wrangler discovers exactly those SQL files in order. Version migration metadata with the schema.
-2. Run against fresh local D1 and a synthetic prior-version fixture. Verify no pending files on a second pass, old and new code compatibility, foreign_key_check, integrity_check, query plans, row counts, signed sums, authorization and audit continuity. Never copy production financial data into CI.
+2. Run against fresh local D1 and a synthetic prior-version fixture. Verify no pending files on a second pass, old and new code compatibility, foreign_key_check, quick_check, query plans, row counts, signed sums, authorization and audit continuity. Never copy production financial data into CI.
 3. For breaking changes first add nullable structures, tolerate both representations, backfill in bounded resumable chunks, compare under load, switch reads and stop old writes. Only remove old structures in a separately approved future change after the rollback window.
 
 ## Inspect and apply
