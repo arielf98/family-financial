@@ -1,5 +1,11 @@
 # REST contract proposal
 
+## Implemented locally
+
+GET /health, POST /api/v1/auth/options and /verify, GET /api/v1/auth/session and POST /api/v1/auth/logout. Options take purpose login, register (with code), or spare (with a fresh session). Verification takes purpose, handle and the browser credential. Logout takes all as a boolean. Authorization uses a short-lived opaque Bearer token.
+
+Under /api/v1/workspaces/{workspaceId} the local UI uses GET /foundation, POST /invitations, POST /members/{id}/disable, POST /wallets and /categories, PATCH /wallets/{id} and /categories/{id}, POST /wallets/{id}/archive and /categories/{id}/archive and POST /categories/{id}/merge. Create wallet requires a UUID Idempotency-Key. PATCH and archive require the current version. Merge requires explicit confirmation and both versions. The bounded foundation read returns active members and wallet/category catalogs. The ledger and agent routes below remain proposals.
+
 Public GET /health returns only {"status":"ok","version":"<tested commit>"} with no-store. No database identifiers or stack details. GET /api/v1/auth/session returns a minimal session or structured 401. No public registration. Authentication ceremony paths depend on the Phase 1 decision.
 
 Use /api/v1/workspaces/{workspaceId} as the human resource prefix. The path selects a workspace, it grants no rights. Server verifies membership. Agent prefix /api/v1/agent derives workspace exclusively from the credential. Keep separate transports over the same domain service and repositories. Generate and test OpenAPI 3.1 from strict route schemas as each phase ships. No live endpoints in Phase 0.

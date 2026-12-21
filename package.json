@@ -1,14 +1,38 @@
 {
- "name":"my-small-family","private":true,"type":"module","packageManager":"pnpm@11.25.0",
- "engines":{"node":">=24.13 <25"},
- "scripts":{
- "dev":"pnpm --parallel --filter @msf/web --filter @msf/api dev",
- "dev:web":"pnpm --filter @msf/web dev","dev:api":"pnpm --filter @msf/api dev",
- "build":"pnpm build:web && pnpm build:api","build:web":"pnpm --filter @msf/web build","build:api":"pnpm --filter @msf/api build",
- "lint":"eslint . --max-warnings 0","format":"prettier --write .","format:check":"prettier --check .",
- "typecheck":"pnpm --filter @msf/api types && pnpm -r --if-present typecheck && tsc --noEmit -p tests",
- "test":"vitest run tests/unit.test.ts","test:integration":"pnpm build:api && vitest run tests/integration.test.ts","test:e2e":"pnpm build:api && playwright test",
- "db:generate":"pnpm --filter @msf/database generate","db:migrate:local":"pnpm --filter @msf/api migrate","owner:local":"node scripts/owner-local.mjs"
- },
- "devDependencies":{"@eslint/js":"^10.0.1","eslint":"^10","typescript-eslint":"^8","typescript":"5.9.3","@types/node":"^24","@playwright/test":"^1.66.1","vitest":"^5","miniflare":"5.20261216.0","prettier":"^3"}
+  "name": "my-small-family",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24.13 <25"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @msf/web --filter @msf/api dev",
+    "dev:web": "pnpm --filter @msf/web dev",
+    "dev:api": "pnpm --filter @msf/api dev",
+    "build": "pnpm build:web && pnpm build:api",
+    "build:web": "pnpm --filter @msf/web build",
+    "build:api": "pnpm --filter @msf/api build",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm --filter @msf/api types && pnpm -r --if-present typecheck && tsc --noEmit -p tests",
+    "test": "vitest run tests/unit.test.ts",
+    "test:integration": "pnpm build:api && vitest run tests/integration.test.ts",
+    "test:e2e": "pnpm build:api && pnpm --filter @msf/web exec vite build --mode test --outDir dist-test && playwright test",
+    "db:generate": "pnpm --filter @msf/database generate",
+    "db:migrate:local": "pnpm --filter @msf/api migrate",
+    "owner:local": "node scripts/owner-local.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10",
+    "typescript-eslint": "^8",
+    "typescript": "5.9.3",
+    "@types/node": "^24",
+    "@playwright/test": "^1.66.1",
+    "vitest": "^5",
+    "miniflare": "5.20261216.0",
+    "prettier": "^3"
+  }
 }

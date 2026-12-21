@@ -1,6 +1,6 @@
 # Implementation plan and decision record
 
-**Phase 0 review only.** Approval of this proposal unlocks Phase 1. It grants no authorization to publish code, create cloud resources, pay for services or deploy production. Work in small functional slices. Review evidence at each phase boundary before the next phase.
+**Phase 1 approved for local work only.** The owner chose local simulation and deferred staging. It grants no authorization to publish code, create cloud resources, pay for services or deploy production. Work in small functional slices. Review evidence at each phase boundary before the next phase.
 
 ## Decisions requested
 

@@ -1,5 +1,7 @@
 # Phase 0 · architecture and cost review
 
+**Current scope** — The Phase 1 local implementation uses the no-domain passkey approach. See [progress](PROGRESS.md) and [lockfile](../pnpm-lock.yaml) for implemented evidence. The inspection and version table below are the original Phase 0 snapshot. The CLI compatibility date is 2026-12-16 to match the pinned local runtime. Chart, table and CSV dependencies are deferred until used.
+
 **Proposed, pending approval.** Inspected 2026-12-21. The local directory had no Git metadata, manifests, dependencies, application or conventions. The matching GitHub candidate `arielf98/family-financial` was public with no advertised HEAD. Local and remote names differ. Confirm the intended remote before linking or publishing anything. A private application must remain private even when source code is public.
 
 ## Deployment and trust boundaries

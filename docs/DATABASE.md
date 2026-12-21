@@ -1,5 +1,11 @@
 # Proposed D1 model
 
+## Implemented subset
+
+The [Drizzle schema](../packages/database/src/schema.ts) and [initial migration](../packages/database/migrations/0000_foundation.sql) contain ten tables. Phase 1 assigns each member one workspace and one or more passkeys. Separate identities are needed across workspaces at this stage. Caps are 30 active people, 50 wallet rows and 300 category rows per workspace including archived catalog entries. Merges archive leaf sources and link to an active sibling. Active children, incoming merge links and stale versions block unsafe operations. Opening IDR is immutable and dated on the wallet for Phase 1. Phase 2 must migrate each nonzero opening exactly once to a dated ledger event and reconcile all totals before switching the balance read. No concurrent summation of both sources is allowed.
+
+The rest of this document describes the target ledger model.
+
 One production D1 database, SQLite dialect through Drizzle, with separate local and optional staging databases. The schema below is a design. No migrations have been applied.
 
 ## Relations

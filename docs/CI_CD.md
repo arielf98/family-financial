@@ -1,5 +1,7 @@
 # GitHub Actions release design
 
+**Local implementation status** — The [CI checks workflow](../.github/workflows/ci.yml) is implemented with a frozen install, high-severity advisory gate, lint, format, type checks, tests, isolated D1, browser and builds. No production credentials or deployment jobs are present. The four remote workflows below are planned. No Actions run was triggered as part of the local verification.
+
 Planned for incremental delivery. No workflows enabled yet. GitHub Actions is the sole orchestrator. Use main for production-ready changes, feature/* and fix/* through pull requests. No develop branch, Pages Git integration, Workers Builds or other automatic deployment source.
 
 ## Workflow graph
