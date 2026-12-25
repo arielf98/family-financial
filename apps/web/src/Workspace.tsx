@@ -1,13 +1,24 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { BrowserRouter, NavLink, useLocation } from "react-router";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { Activity } from "./ledger/Activity";
+import { Overview } from "./ledger/Overview";
+import { EntryDialog } from "./ledger/Entry";
+import { period, type Entry } from "./ledger/model";
+import "./ledger/style.css";
+import { BrowserRouter, NavLink, useLocation, useNavigate } from "react-router";
 import {
   QueryClient,
   QueryClientProvider,
   useQuery,
+  useQueryClient,
 } from "@tanstack/react-query";
 import { Editor, errorText, label, roleName, type Action } from "./Editor";
 import {
   Wallet as WalletIcon,
+  ReceiptText,
+  ChartColumn,
+  ClipboardList,
+  Inbox,
+  FileUp,
   Landmark,
   Banknote,
   ShoppingCart,
@@ -38,6 +49,10 @@ import {
 } from "@msf/shared";
 import { Brand, Button, type Translate } from "./ui";
 import { request, passkey } from "./api";
+const Agents = lazy(() => import("./agents/Agents"));
+const Planning = lazy(() => import("./planning/Planning"));
+const Analytics = lazy(() => import("./ledger/Analytics"));
+const Imports = lazy(() => import("./imports/Imports"));
 type Props = {
   session: Session;
   t: Translate;
@@ -77,14 +92,52 @@ function Home({ session, t, controls, clear }: Props) {
     [filter, setFilter] = useState("expense");
   const family = query.data;
   const owner = session.role === "owner";
+  const navigate = useNavigate(),
+    client = useQueryClient();
+  const [entry, setEntry] = useState<Entry>(),
+    [last, setLast] = useState(""),
+    [serial, setSerial] = useState(0);
+  const [criteria, setCriteria] = useState(() => period("month"));
+  const open = (target: Entry) => {
+    if (masked && target.mode !== "view") {
+      setMessage(
+        t(
+          "Tampilkan saldo sebelum mengubah transaksi.",
+          "Reveal balances before changing transactions.",
+        ),
+      );
+      return;
+    }
+    setSerial((i) => i + 1);
+    setEntry(target);
+  };
+  const refresh = () => client.invalidateQueries({ queryKey: ["ledger"] });
+  const show = (f: typeof criteria) => {
+    setCriteria(f);
+    navigate("/activity");
+  };
   const nav = [
-    { to: "/", icon: WalletIcon, title: t("Dompet", "Wallets") },
+    { to: "/", icon: House, title: t("Beranda", "Overview") },
+    { to: "/activity", icon: ReceiptText, title: t("Aktivitas", "Activity") },
+    { to: "/analytics", icon: ChartColumn, title: t("Analitik", "Analytics") },
+    { to: "/planning", icon: ClipboardList, title: t("Rencana", "Planning") },
+    ...(session.role === "viewer"
+      ? []
+      : [
+          { to: "/imports", icon: FileUp, title: t("Impor", "Import") },
+          { to: "/agents", icon: Inbox, title: t("Agen", "Agents") },
+        ]),
+    { to: "/wallets", icon: WalletIcon, title: t("Dompet", "Wallets") },
     { to: "/categories", icon: Tags, title: t("Kategori", "Categories") },
     { to: "/family", icon: Users, title: t("Keluarga", "Family") },
   ];
   const path = useLocation().pathname;
+  useEffect(() => {
+    document.querySelector(".content")?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
+  }, [path]);
   const section = nav.find((n) => n.to === path) ?? nav[0]!;
-  const wallet = section.to === "/",
+  const wallet = section.to === "/wallets",
     cats = section.to === "/categories";
   const money = (value: bigint) =>
     masked
@@ -108,6 +161,7 @@ function Home({ session, t, controls, clear }: Props) {
       setError(errorText(e, t));
     }
   }
+  const ctx = family ? { family, t, base, session, masked, money } : undefined;
   const active = family?.wallets.filter((w) => !w.archived) ?? [];
   const categories =
     family?.categories.filter((c) => !c.archived && c.kind === filter) ?? [];
@@ -190,6 +244,19 @@ function Home({ session, t, controls, clear }: Props) {
       <main className="content">
         <header className="bar">
           <strong>{session.family}</strong>
+          {family && (
+            <Button
+              variant="ghost"
+              aria-pressed={masked}
+              onClick={() => setMasked(!masked)}
+              aria-label={t(
+                "Tampilkan atau sembunyikan saldo",
+                "Toggle balance visibility",
+              )}
+            >
+              {masked ? <EyeOff size={19} /> : <Eye size={19} />}
+            </Button>
+          )}
           {controls}
           <Button
             variant="ghost"
@@ -202,26 +269,38 @@ function Home({ session, t, controls, clear }: Props) {
         <div className="page">
           <div className="bar title">
             <h1>{section.title}</h1>
-            {family && (owner || (cats && session.role === "member")) && (
+            {family && session.role !== "viewer" && active.length > 0 && (
               <Button
-                onClick={() =>
-                  setAction(
-                    wallet
-                      ? { kind: "wallet" }
-                      : cats
-                        ? { kind: "category" }
-                        : { kind: "invite" },
-                  )
-                }
+                className="quick-add"
+                aria-label={t("Catat transaksi", "Record transaction")}
+                onClick={() => open({ mode: "new" })}
               >
-                <Plus size={18} />
-                {wallet
-                  ? t("Tambah dompet", "Add wallet")
-                  : cats
-                    ? t("Tambah kategori", "Add category")
-                    : t("Undang anggota", "Invite member")}
+                <Plus size={20} />
+                <span>{t("Catat transaksi", "Record transaction")}</span>
               </Button>
             )}
+            {family &&
+              (wallet || cats || section.to === "/family") &&
+              (owner || (cats && session.role === "member")) && (
+                <Button
+                  onClick={() =>
+                    setAction(
+                      wallet
+                        ? { kind: "wallet" }
+                        : cats
+                          ? { kind: "category" }
+                          : { kind: "invite" },
+                    )
+                  }
+                >
+                  <Plus size={18} />
+                  {wallet
+                    ? t("Tambah dompet", "Add wallet")
+                    : cats
+                      ? t("Tambah kategori", "Add category")
+                      : t("Undang anggota", "Invite member")}
+                </Button>
+              )}
           </div>
           {error && <p role="alert">{error}</p>}
           {query.isPending ? (
@@ -236,24 +315,89 @@ function Home({ session, t, controls, clear }: Props) {
               </Button>
             </p>
           ) : (
-            family && (
+            family &&
+            ctx && (
               <>
-                {wallet ? (
+                {entry && (
+                  <EntryDialog
+                    key={serial}
+                    {...{ ctx, entry, open, last }}
+                    close={() => {
+                      setEntry(undefined);
+                      void refresh();
+                      void query.refetch();
+                    }}
+                    done={(again, id) => {
+                      setLast(id);
+                      if (again) open({ mode: "new" });
+                      else setEntry(undefined);
+                      setMessage(t("Transaksi tersimpan", "Transaction saved"));
+                      void query.refetch();
+                      void refresh();
+                    }}
+                  />
+                )}
+                {section.to === "/" ? (
+                  <>
+                    {!active.length && (
+                      <section className="panel onboarding">
+                        <h2>
+                          {t(
+                            "Mulai dengan dompet pertama",
+                            "Start with your first wallet",
+                          )}
+                        </h2>
+                        {owner ? (
+                          <Button onClick={() => navigate("/wallets")}>
+                            {t("Kelola dompet", "Manage wallets")}
+                            <ArrowRight size={16} />
+                          </Button>
+                        ) : (
+                          <p>
+                            {t(
+                              "Minta pemilik menambahkan dompet.",
+                              "Ask the owner to add a wallet.",
+                            )}
+                          </p>
+                        )}
+                      </section>
+                    )}
+                    <Overview
+                      ctx={ctx}
+                      open={open}
+                      show={(f) => {
+                        setCriteria(f);
+                        navigate("/activity");
+                      }}
+                    />
+                  </>
+                ) : section.to === "/agents" ||
+                  section.to === "/planning" ||
+                  section.to === "/analytics" ||
+                  section.to === "/imports" ? (
+                  <Suspense fallback={<p>{t("Memuat…", "Loading…")}</p>}>
+                    {section.to === "/agents" ? (
+                      <Agents ctx={ctx} />
+                    ) : section.to === "/planning" ? (
+                      <Planning ctx={ctx} show={show} />
+                    ) : section.to === "/analytics" ? (
+                      <Analytics ctx={ctx} show={show} />
+                    ) : (
+                      <Imports ctx={ctx} show={show} />
+                    )}
+                  </Suspense>
+                ) : section.to === "/activity" ? (
+                  <Activity
+                    ctx={ctx}
+                    open={open}
+                    filter={criteria}
+                    setFilter={setCriteria}
+                  />
+                ) : wallet ? (
                   <>
                     <section className="balance">
                       <div className="bar">
-                        {t("Total saldo awal", "Total opening balance")}
-                        <Button
-                          className="hover:bg-emerald-800"
-                          variant="ghost"
-                          onClick={() => setMasked(!masked)}
-                          aria-label={t(
-                            "Tampilkan atau sembunyikan saldo",
-                            "Toggle balance visibility",
-                          )}
-                        >
-                          {masked ? <EyeOff size={20} /> : <Eye size={20} />}
-                        </Button>
+                        {t("Saldo dompet terpilih", "Selected wallet balance")}
                       </div>
                       <strong>{money(total(active))}</strong>
                       <span>
@@ -287,7 +431,7 @@ function Home({ session, t, controls, clear }: Props) {
                                 t(" · Dikecualikan", " · Excluded")}
                             </small>
                           </div>
-                          <strong>{money(BigInt(w.opening))}</strong>
+                          <strong>{money(BigInt(w.balance))}</strong>
                           {actions(w)}
                         </div>
                       ))}
@@ -406,7 +550,7 @@ function Home({ session, t, controls, clear }: Props) {
                     done={async () => {
                       setAction(undefined);
                       setMessage(t("Perubahan tersimpan", "Changes saved"));
-                      await query.refetch();
+                      await Promise.all([query.refetch(), refresh()]);
                     }}
                   />
                 )}

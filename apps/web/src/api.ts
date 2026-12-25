@@ -15,6 +15,7 @@ export async function request<T>(
   method = "GET",
   data?: unknown,
   key?: string,
+  revision?: number,
 ): Promise<T> {
   const response = await fetch(__API__ + "/api/v1" + path, {
     method,
@@ -24,6 +25,7 @@ export async function request<T>(
     headers: {
       ...(bearer ? { Authorization: "Bearer " + bearer } : {}),
       ...(data ? { "Content-Type": "application/json" } : {}),
+      ...(revision !== undefined ? { "X-Revision": String(revision) } : {}),
       ...(key ? { "Idempotency-Key": key } : {}),
     },
     body: data ? JSON.stringify(data) : undefined,

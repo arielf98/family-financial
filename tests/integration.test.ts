@@ -30,7 +30,7 @@ beforeAll(async () => {
   const { db, workspace } = env;
   base = "/api/v1/workspaces/" + workspace;
   await db
-    .prepare("INSERT INTO workspaces VALUES(?,'Other')")
+    .prepare("INSERT INTO workspaces(id,name) VALUES(?,'Other')")
     .bind(other)
     .run();
   for (const [id, w, role] of [
