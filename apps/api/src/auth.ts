@@ -233,6 +233,9 @@ api.post("/verify", async (c) => {
             "UPDATE invitations SET claimed=unixepoch() WHERE digest=? AND claimed IS NULL",
           )
           .bind(claim.principal),
+        db
+          .prepare("UPDATE workspaces SET revision=revision+1 WHERE id=?")
+          .bind(entry.workspace),
       );
       if (entry.role === "owner")
         statements.push(seedCategories(db, entry.workspace));

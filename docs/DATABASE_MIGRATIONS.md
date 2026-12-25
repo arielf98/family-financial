@@ -2,6 +2,22 @@
 
 One history under packages/database/migrations. Drizzle schema is the source for design and generated diffs. Wrangler owns application and migration tracking. No schema push against production, dual migration runner, automatic reset or wholesale replacement. Never edit a previously applied migration. Include auth tables in the same reviewed history.
 
+## Local upgrade 0001
+
+Stop local writers. Apply with pnpm db:migrate:local. Check pending migrations again, database integrity, references, the zero legacy column and opening totals against the previous state. The synthetic upgrade test in tests/ledger.test.ts inserts two independent households before applying 0001. The Phase 1 binary reads the retired field, so reverting the binary alone would show wrong balances. Do not roll it back onto this database. A remote upgrade needs a separately rehearsed compatibility and recovery plan.
+
+## Local upgrade 0002
+
+Run pnpm db:migrate:local with writers stopped. The migration adds import staging and indexes and a nullable income recurrence column. Existing amounts and the movements view are untouched. Verify integrity and scoped foreign keys, a second no-op run, signed totals and the reference lookup query plan. Never replay a posted file to recover a response. Check status and operation identity first.
+
+## Local upgrade 0003
+
+Stop writers and run pnpm db:migrate:local twice. Verify quick_check and foreign_key_check. The seven planning tables and indexes are additive and do not change ledger movements. No backfill creates fictitious reports for manually seeded closed periods. A missing snapshot fails closed. Older binaries cannot enforce goal links and pending review rules. Keep writers stopped if a downgrade is required and investigate with synthetic data before opening access.
+
+## Local upgrade 0004
+
+Stop development writers. Apply pnpm db:migrate:local and repeat for a no-op. Check foreign keys, integrity and the draft_pending lookup. All new tables and indexes are additive. The upgrade creates no credentials or postings. Older application code cannot account for pending agent drafts before closing a period. Prevent outdated writers from serving the upgraded database. Preserve request receipts and audit records on recovery and revoke restored agent access before reconnecting clients.
+
 ## Prepare
 
 1. Generate a numbered SQL proposal with pnpm db:generate. Review SQL, foreign keys, uniqueness, triggers, index costs and null/default behavior. Confirm Wrangler discovers exactly those SQL files in order. Version migration metadata with the schema.

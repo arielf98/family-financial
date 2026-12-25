@@ -4,14 +4,16 @@ import tailwind from "@tailwindcss/vite";
 export default defineConfig(({ mode }) => {
   const url = loadEnv(mode, ".", "VITE_API_URL").VITE_API_URL;
   if (url && url !== "http://127.0.0.1:8787")
-    throw Error("Only the local Worker origin is allowed during Phase 1");
+    throw Error(
+      "Only the local Worker origin is allowed during local development",
+    );
   const target =
     mode === "test" ? "http://127.0.0.1:18787" : url || "http://127.0.0.1:8787";
   const headers = {
     "Content-Security-Policy":
       "default-src 'self'; connect-src " +
       target +
-      "; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'",
+      "; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; worker-src 'self'; script-src 'self'",
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",

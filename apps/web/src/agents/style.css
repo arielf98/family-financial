@@ -1,0 +1,75 @@
+.agents,
+.agents * {
+  min-width: 0;
+}
+.agents {
+  overflow-wrap: anywhere;
+}
+.agents .bar,
+.agent-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.agent-tabs button {
+  flex: 1;
+}
+.agents .panels,
+.agents-layout {
+  align-items: start;
+}
+.agents-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
+  gap: 16px;
+}
+.agent-card.chosen {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.agents .check {
+  flex-shrink: 0;
+  align-items: center;
+}
+.agents input[type="checkbox"] {
+  flex-shrink: 0;
+}
+.agents small {
+  color: var(--soft);
+  font-size: 14px;
+}
+.agents summary {
+  padding: 12px 0;
+  color: var(--accent);
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.agents .agent-row {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  gap: 8px;
+}
+.agents .agent-warning,
+.agents [role="alert"] {
+  padding: 10px;
+  background: #fff4dc;
+  color: #76360a;
+  border-radius: 10px;
+}
+.agents .agent-card {
+  gap: 6px;
+}
+.agents h2 {
+  font-size: 18px;
+}
+@media (max-width: 960px) {
+  .agents-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 540px) {
+  .agents .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

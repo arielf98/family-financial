@@ -1,0 +1,122 @@
+.planning,
+.planning * {
+  min-width: 0;
+}
+.planning {
+  overflow-wrap: anywhere;
+}
+.planning .bar,
+.meter .bar {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.planning .stack,
+.planning .panels,
+.goal-list {
+  align-items: start;
+}
+.planning .stack {
+  align-items: stretch;
+  align-content: start;
+}
+.planning h2 {
+  line-height: 1.4;
+  font-size: 18px;
+}
+.planning small,
+.meter small {
+  color: var(--soft);
+  font-size: 14px;
+}
+.plan-tabs,
+.month-switch,
+.goal-list {
+  display: grid;
+  gap: 6px;
+}
+.goal-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 370px), 1fr));
+  gap: 16px;
+}
+.month-switch {
+  grid-template-columns: auto minmax(0, 185px) auto;
+  justify-content: center;
+}
+.plan-tabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--wash);
+  border-radius: 16px;
+  padding: 4px;
+}
+.plan-tabs a {
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 12px 2px;
+  border-radius: 12px;
+}
+.plan-tabs a[aria-current] {
+  color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 2px 6px #0c383210;
+}
+.plan-link,
+.planning summary {
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 10px 0;
+  text-align: left;
+  min-height: 44px;
+}
+.plan-link:hover,
+.planning summary:hover {
+  text-decoration: underline;
+}
+.plan-row {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.meter {
+  font-size: 14px;
+  color: var(--ink);
+}
+.meter span {
+  color: var(--accent);
+  font-weight: 600;
+}
+.meter progress {
+  display: block;
+  accent-color: #059669;
+  width: 100%;
+  height: 12px;
+  margin: 5px 0;
+}
+.meter[data-state="near"] progress {
+  accent-color: #d97706;
+}
+.meter:is([data-state="over"], [data-state="reached"]) progress {
+  accent-color: #e14952;
+}
+.meter[data-state="over"] span,
+.planning [role="alert"] {
+  color: #991b1b;
+  background: #fef2f2;
+  border-radius: 8px;
+  padding: 6px;
+}
+@media (max-width: 560px) {
+  .planning .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plan-tabs a {
+    font-size: 13px;
+  }
+}
+.period-donut {
+  grid-column: 1/-1;
+}
+.overview .panels .stack {
+  align-content: start;
+}

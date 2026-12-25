@@ -1,5 +1,10 @@
+import credentials from "./agents/credentials";
+import reviews from "./agents/drafts";
 import { z } from "zod";
 import { Hono } from "hono";
+import planning from "./planning";
+import imports from "./imports";
+import analytics from "./analytics";
 import ledger from "./ledger";
 import { and, eq, asc, sql, getTableColumns } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
@@ -40,13 +45,21 @@ const slug = (name: string) => name.toLowerCase();
 app.use("*", async (c, next) => {
   const s = await identify(c);
   if (s.workspace !== c.req.param("workspace")) throw missing();
-  if (c.req.method !== "GET" && !(c.req.method==="POST" && c.req.path.endsWith("/transactions/search"))) {
+  if (
+    c.req.method !== "GET" &&
+    !(c.req.method === "POST" && c.req.path.endsWith("/transactions/search"))
+  ) {
     if (s.role === "viewer") throw forbidden();
     await throttle(c, "write", s.id, 60, 60);
   }
   await next();
 });
-app.route("/",ledger);
+app.route("/", credentials);
+app.route("/", reviews);
+app.route("/", planning);
+app.route("/", imports);
+app.route("/", analytics);
+app.route("/", ledger);
 app.get("/foundation", async (c) => {
   const w = c.var.session.workspace,
     db = dbFor(c);
@@ -63,10 +76,11 @@ app.get("/foundation", async (c) => {
       .orderBy(asc(categories.name))
       .limit(300),
     db
-      .select({...getTableColumns(wallets),
-        balance:sql<string>`CAST(coalesce((SELECT sum(delta) FROM movements m WHERE m.wallet=${wallets.id} AND m.workspace=${wallets.workspace} AND m.day<=${jakartaDate(new Date())}),0) AS TEXT)`,
-        openingValue:sql<string>`CAST(coalesce((SELECT amount FROM transactions t WHERE t.wallet=${wallets.id} AND t.workspace=${wallets.workspace} AND t.kind='opening'),0) AS TEXT)`
-       })
+      .select({
+        ...getTableColumns(wallets),
+        balance: sql<string>`CAST(coalesce((SELECT sum(delta) FROM movements m WHERE m.wallet=${wallets.id} AND m.workspace=${wallets.workspace} AND m.day<=${jakartaDate(new Date())}),0) AS TEXT)`,
+        openingValue: sql<string>`CAST(coalesce((SELECT amount FROM transactions t WHERE t.wallet=${wallets.id} AND t.workspace=${wallets.workspace} AND t.kind='opening'),0) AS TEXT)`,
+      })
       .from(wallets)
       .where(eq(wallets.workspace, w))
       .orderBy(asc(wallets.name))
@@ -75,7 +89,7 @@ app.get("/foundation", async (c) => {
   return ok(c, {
     members: people,
     categories: cats,
-    wallets: accounts.map(({openingValue,...row}) => ({
+    wallets: accounts.map(({ openingValue, ...row }) => ({
       ...row,
       opening: openingValue,
       included: !!row.included,
@@ -97,7 +111,7 @@ async function commit(
   after: unknown,
   key: string | null = null,
   hash: string | null = null,
-  extra:D1PreparedStatement[]=[],
+  extra: D1PreparedStatement[] = [],
 ) {
   const s = c.var.session;
   await c.env.DB.batch([
@@ -121,7 +135,9 @@ async function commit(
       hash,
     ),
     ...extra,
-    c.env.DB.prepare("UPDATE workspaces SET revision=revision+1 WHERE id=?").bind(s.workspace)
+    c.env.DB.prepare(
+      "UPDATE workspaces SET revision=revision+1 WHERE id=?",
+    ).bind(s.workspace),
   ]);
 }
 app.post("/invitations", async (c) => {
@@ -210,7 +226,8 @@ app.post("/wallets", async (c) => {
   const existing = await replay(c, key, hash);
   if (existing) return existing;
   const w = c.var.session.workspace,
-    resource = crypto.randomUUID(),day=jakartaDate(new Date());
+    resource = crypto.randomUUID(),
+    day = jakartaDate(new Date());
   const stmt = c.env.DB.prepare(
     `INSERT INTO wallets(id,workspace,name,normalized,kind,icon,color,owner,included,opening,opened)
  SELECT ?,?,?,?,?,?,?,?,?,0,? WHERE EXISTS(SELECT 1 FROM members WHERE id=? AND workspace=? AND disabled=0)
@@ -228,12 +245,39 @@ app.post("/wallets", async (c) => {
     day,
     data.owner,
     w,
-    w,w,day.slice(0,7),
+    w,
+    w,
+    day.slice(0, 7),
   );
   try {
-    const opening=data.opening==='0'?[]:[c.env.DB.prepare(`INSERT INTO transactions(id,workspace,kind,amount,day,wallet,member,creator,created,source)
- VALUES(?,?,'opening',CAST(? AS INTEGER),?,?,?,?,unixepoch(),'system')`).bind(crypto.randomUUID(),w,data.opening,day,resource,data.owner,c.var.session.id)]
- await commit(c, stmt, "create-wallet", resource, null, data, key, hash,opening);
+    const opening =
+      data.opening === "0"
+        ? []
+        : [
+            c.env.DB.prepare(
+              `INSERT INTO transactions(id,workspace,kind,amount,day,wallet,member,creator,created,source)
+ VALUES(?,?,'opening',CAST(? AS INTEGER),?,?,?,?,unixepoch(),'system')`,
+            ).bind(
+              crypto.randomUUID(),
+              w,
+              data.opening,
+              day,
+              resource,
+              data.owner,
+              c.var.session.id,
+            ),
+          ];
+    await commit(
+      c,
+      stmt,
+      "create-wallet",
+      resource,
+      null,
+      data,
+      key,
+      hash,
+      opening,
+    );
   } catch (error) {
     const retry = await replay(c, key, hash);
     if (retry) return retry;
@@ -286,6 +330,7 @@ async function saveCategory(c: Ctx, resource?: string) {
     ? c.env.DB.prepare(
         `UPDATE categories SET name=?,normalized=?,icon=?,color=?,parent=?,label=CASE WHEN name=? THEN label ELSE NULL END,version=version+1
  WHERE workspace=? AND id=? AND archived=0 AND version=? AND ${parentGuard}
+ AND (parent IS ? OR NOT EXISTS(SELECT 1 FROM budget_items i WHERE i.workspace=categories.workspace AND i.category=categories.id))
  AND (? IS NULL OR NOT EXISTS(SELECT 1 FROM categories WHERE workspace=? AND parent=? AND archived=0))`,
       ).bind(
         data.name,
@@ -298,6 +343,7 @@ async function saveCategory(c: Ctx, resource?: string) {
         resource,
         old!.version,
         ...values,
+        data.parent,
         data.parent,
         w,
         resource,
@@ -349,6 +395,7 @@ app.post("/categories/:id/merge", async (c) => {
   const stmt = c.env.DB.prepare(
     `UPDATE categories SET archived=1,merged=?,version=version+1
  WHERE workspace=? AND id=? AND version=? AND archived=0
+ AND NOT EXISTS(SELECT 1 FROM budget_items i WHERE i.workspace=categories.workspace AND i.category=categories.id AND NOT EXISTS(SELECT 1 FROM financial_periods f WHERE f.workspace=i.workspace AND f.month=i.month AND f.closed=1))
  AND NOT EXISTS(SELECT 1 FROM categories WHERE workspace=? AND ((parent=? AND archived=0) OR merged=?))
  AND EXISTS(SELECT 1 FROM categories WHERE workspace=? AND id=? AND version=? AND archived=0)`,
   ).bind(
@@ -374,14 +421,23 @@ for (const table of ["categories", "wallets"] as const) {
       data = await body(c, archive);
     const old = await find(c, table, resource);
     if (old.version !== data.version) throw stale();
-    if(table==='wallets'&&await c.env.DB.prepare('SELECT 1 FROM movements WHERE workspace=? AND wallet=? GROUP BY wallet HAVING sum(delta)<>0').bind(w,resource).first())throw new Problem(409,'NON_ZERO')
+    if (
+      table === "wallets" &&
+      (await c.env.DB.prepare(
+        "SELECT 1 FROM movements WHERE workspace=? AND wallet=? GROUP BY wallet HAVING sum(delta)<>0",
+      )
+        .bind(w, resource)
+        .first())
+    )
+      throw new Problem(409, "NON_ZERO");
     const stmt =
       table === "wallets"
         ? c.env.DB.prepare(
-            "UPDATE wallets SET archived=1,version=version+1 WHERE workspace=? AND id=? AND version=? AND archived=0 AND coalesce((SELECT sum(delta) FROM movements WHERE workspace=wallets.workspace AND wallet=wallets.id),0)=0",
+            "UPDATE wallets SET archived=1,version=version+1 WHERE workspace=? AND id=? AND version=? AND archived=0 AND NOT EXISTS(SELECT 1 FROM savings_goals g WHERE g.workspace=wallets.workspace AND g.wallet=wallets.id AND g.paused=0) AND coalesce((SELECT sum(delta) FROM movements WHERE workspace=wallets.workspace AND wallet=wallets.id),0)=0",
           ).bind(w, resource, data.version)
         : c.env.DB.prepare(
             `UPDATE categories SET archived=1,version=version+1 WHERE workspace=? AND id=? AND version=? AND archived=0
+ AND NOT EXISTS(SELECT 1 FROM budget_items i WHERE i.workspace=categories.workspace AND i.category=categories.id AND NOT EXISTS(SELECT 1 FROM financial_periods f WHERE f.workspace=i.workspace AND f.month=i.month AND f.closed=1))
  AND NOT EXISTS(SELECT 1 FROM categories WHERE workspace=? AND ((parent=? AND archived=0) OR merged=?))`,
           ).bind(w, resource, data.version, w, resource, resource);
     await commit(c, stmt, "archive-" + table, resource, old, {

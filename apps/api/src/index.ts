@@ -1,3 +1,4 @@
+import agents from "./agents";
 import workspace from "./workspace";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -22,16 +23,23 @@ app.use("*", async (c, next) => {
     !c.env.VERSION
   )
     throw new Problem(503, "CONFIGURATION");
+  const agent = c.req.path.startsWith("/api/v1/agent/");
+  if (
+    agent &&
+    (origin !== undefined || c.req.header("Sec-Fetch-Site") !== undefined)
+  )
+    throw new Problem(403, "ORIGIN");
   if (origin !== undefined && origin !== c.env.APP_ORIGIN)
     throw new Problem(403, "ORIGIN");
   if (origin === c.env.APP_ORIGIN)
     c.header("Access-Control-Allow-Origin", origin);
   if (!["GET", "HEAD"].includes(c.req.method)) {
-    if (!origin) throw new Problem(403, "ORIGIN");
+    if (!origin && (!agent || c.req.method !== "POST"))
+      throw new Problem(403, "ORIGIN");
     if (c.req.method === "OPTIONS") {
       c.header(
         "Access-Control-Allow-Headers",
-        "Content-Type, Authorization, Idempotency-Key",
+        "Content-Type, Authorization, Idempotency-Key, X-Revision",
       );
       c.header("Access-Control-Allow-Methods", "GET, POST, PATCH");
       return c.body(null, 204);
@@ -78,6 +86,7 @@ app.notFound((c) =>
   c.json({ error: { code: "NOT_FOUND" }, requestId: c.var.requestId }, 404),
 );
 app.get("/health", (c) => c.json({ status: "ok", version: c.env.VERSION }));
+app.route("/api/v1/agent", agents);
 app.route("/api/v1/auth", auth);
 app.route("/api/v1/workspaces/:workspace", workspace);
 export default app;
