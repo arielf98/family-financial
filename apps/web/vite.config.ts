@@ -30,7 +30,7 @@ export default defineConfig(({ mode }) => {
   const headers = {
     "Content-Security-Policy":
       "default-src 'self'; connect-src " +
-      target +
+      (demo?target:"'self' "+target) +
       "; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; worker-src 'self'; script-src 'self'",
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
