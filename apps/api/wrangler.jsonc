@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "msf-local",
+  "build": { "command": "node ../../scripts/ops/check-build.mjs local-worker" },
   "main": "src/index.ts",
   "compatibility_date": "2026-12-16",
   "workers_dev": false,

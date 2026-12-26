@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev --ip 127.0.0.1 --port 8787",
-    "build": "wrangler deploy --dry-run --outdir dist",
-    "types": "wrangler types",
+    "dev": "MSF_LOCAL_WORKER=1 wrangler dev --ip 127.0.0.1 --port 8787",
+    "build": "MSF_LOCAL_WORKER=1 wrangler deploy --dry-run --outdir dist",
+    "types": "MSF_LOCAL_WORKER=1 wrangler types",
     "typecheck": "tsc --noEmit",
     "migrate": "wrangler d1 migrations apply DB --local"
   },

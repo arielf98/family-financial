@@ -1,5 +1,11 @@
 # Progress · 2026-12-26
 
+## GitHub-only deployment configuration · 2026-12-26
+
+- Explicitly set and read back PRODUCTION_ENABLED, AUTO_RELEASE and PREVIEW_ENABLED as false. No migration, remote backup, staging, production release or plan change was requested.
+- The connected Worker build previously used the local configuration and a separate root deploy command. Added guards for Workers Builds, Pages Git builds, direct use of local Worker configuration and release attempts outside this repository's GitHub-hosted runners. Native build simulations and a raw Wrangler dry run stopped before bundling. The workspace dry run and type generation remain available.
+- The CLI session returned 403 for the Worker build trigger list. Verify disconnection under Settings → Builds as described in the [runbook](DEPLOYMENT.md#one-release-path) before allowing production. No Pages Git integration for this project was found.
+
 ## Hosted CI · 2026-12-26
 
 The owner cancelled staging and requested the GitHub pipeline. The [feature pull request](https://github.com/arielf98/family-financial/pull/3) runs the credential-free checks on GitHub-hosted Linux. [Run 51947208088](https://github.com/arielf98/family-financial/actions/runs/51947208088/job/160610751127) succeeded for PR head 10d005f. The registry audit reported no known vulnerabilities at that time. The logs confirm 22 unit tests, 55 isolated D1 integration tests, 5 release-control tests and 9 browser tests passed. Synthetic encrypted recovery took 7.799 seconds. Preview, production and artifact upload were skipped.

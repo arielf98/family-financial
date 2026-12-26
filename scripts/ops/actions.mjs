@@ -15,6 +15,7 @@ import {
   requireSafe,
   migrations,
 } from "./tools.mjs";
+import { requireActions } from "./build-origin.mjs";
 import { backup } from "./backup.mjs";
 import {
   authorize,
@@ -113,10 +114,8 @@ function preview(dir) {
   publish(dir, "pr-" + pr.number);
 }
 async function run(dir) {
-  requireSafe(
-    e.GITHUB_ACTIONS === "true" && /^[a-f0-9]{40}$/.test(sha),
-    "ACTIONS_ONLY",
-  );
+  requireActions(e);
+  requireSafe(/^[a-f0-9]{40}$/.test(sha), "INVALID_SHA");
   if (task === "pack") {
     const demo = e.GITHUB_EVENT_NAME === "pull_request";
     pack(folder, demo);

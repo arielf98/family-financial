@@ -1,3 +1,5 @@
+import { spawnSync } from "node:child_process";
+import { requireActions } from "./build-origin.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
@@ -247,3 +249,58 @@ test("dry-run a production bundle, test private routes, rehearse partial release
       await smoke({ ...env, GITHUB_SHA: prior }, true, request);
     });
   }));
+
+test("only this repository's GitHub-hosted runners can enter the release script", () => {
+  const source = {
+    GITHUB_ACTIONS: "true",
+    GITHUB_REPOSITORY_ID: "1505285770",
+    GITHUB_REPOSITORY: "arielf98/family-financial",
+    RUNNER_ENVIRONMENT: "github-hosted",
+  };
+  requireActions(source);
+  for (const other of [
+    { WORKERS_CI: "1" },
+    { CF_PAGES: "1" },
+    { RUNNER_DEBUG: "1" },
+    { GITHUB_ACTIONS: "false" },
+    { GITHUB_REPOSITORY_ID: "1" },
+    { GITHUB_REPOSITORY: "fork/family-financial" },
+    { RUNNER_ENVIRONMENT: "self-hosted" },
+  ]) {
+    assert.throws(
+      () => requireActions({ ...source, ...other }),
+      /ACTIONS_ONLY/,
+    );
+  }
+});
+test("native Git builds stop before publication and the local Wrangler config requires the development scripts", () => {
+  const run = (extra, ...args) =>
+    spawnSync(
+      process.execPath,
+      [join(root, "scripts/ops/check-build.mjs"), ...args],
+      { env: extra, encoding: "utf8" },
+    );
+  for (const extra of [
+    { WORKERS_CI: "1" },
+    { WORKERS_CI_BUILD_UUID: "example" },
+    { WORKERS_CI_BRANCH: "main" },
+    { CF_PAGES: "1" },
+    { CF_PAGES_COMMIT_SHA: sha },
+  ]) {
+    const result = run({ ...extra, MSF_LOCAL_WORKER: "1" }, "local-worker");
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /CLOUDFLARE_GIT_BUILD_DISABLED/);
+  }
+  assert.equal(run({}, "local-worker").status, 1);
+  assert.equal(run({ MSF_LOCAL_WORKER: "1" }, "local-worker").status, 0);
+  assert.equal(run({}).status, 0);
+  assert.match(
+    readFileSync(join(root, "apps/api/wrangler.jsonc"), "utf8"),
+    /check-build\.mjs local-worker/,
+  );
+  assert.match(
+    JSON.parse(readFileSync(join(root, "apps/web/package.json"), "utf8"))
+      .scripts.build,
+    /check-build\.mjs && vite build/,
+  );
+});
