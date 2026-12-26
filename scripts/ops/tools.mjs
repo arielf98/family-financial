@@ -5,7 +5,6 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 export const root = fileURLToPath(new URL("../../", import.meta.url));
-export const wrangler = join(root, "apps/api/node_modules/.bin/wrangler");
 export const migrations = join(root, "packages/database/migrations");
 export const files = readdirSync(migrations)
   .filter((f) => f.endsWith(".sql"))
@@ -42,9 +41,6 @@ export function quiet(command, args, dir, extra = {}, input) {
       HOME: dir,
       CI: "true",
       LANG: "en_US.UTF-8",
-      WRANGLER_LOG_PATH: join(dir, "wrangler.log"),
-      WRANGLER_SEND_METRICS: "false",
-      WRANGLER_HIDE_BANNER: "true",
       ...extra,
     },
     input,
@@ -52,9 +48,6 @@ export function quiet(command, args, dir, extra = {}, input) {
     timeout: 600000,
     maxBuffer: 4 * 1024 * 1024,
   });
-  requireSafe(
-    result.status === 0,
-    command === wrangler ? "WRANGLER_FAILED" : "TOOL_FAILED",
-  );
+  requireSafe(result.status === 0, "TOOL_FAILED");
   return result.stdout;
 }

@@ -3,7 +3,7 @@ docs
 AGENTS.md
 pnpm-lock.yaml
 **/.wrangler
-**/worker-configuration.d.ts
+**/.msf-local
 **/migrations
 test-results
 playwright-report

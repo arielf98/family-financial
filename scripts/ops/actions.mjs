@@ -1,27 +1,16 @@
-import {
-  appendFileSync,
-  writeFileSync,
-  copyFileSync,
-  readFileSync,
-} from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
+import { cloudflare } from "./cloudflare.mjs";
+import { createHistory, historySQL, migrationBatch } from "./schema.mjs";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
-import {
-  root,
-  files,
-  temporary,
-  quiet,
-  wrangler,
-  requireSafe,
-  migrations,
-} from "./tools.mjs";
+import { root, quiet, requireSafe } from "./tools.mjs";
+import { requireActions } from "./build-origin.mjs";
 import { backup } from "./backup.mjs";
 import {
   authorize,
   plan,
   allowMigration,
   config,
-  validName,
   smoke,
   pack,
   inspectBundle,
@@ -33,17 +22,6 @@ const e = process.env,
 const summary = (text) => appendFileSync(e.GITHUB_STEP_SUMMARY, text + "\n\n");
 const folder = join(root, "release-out");
 const checked = (demo) => inspectBundle(folder, demo ? "demo" : sha, e.API);
-const credentials = () => {
-  requireSafe(
-    /^[0-9a-f]{32}$/.test(e.CLOUDFLARE_ACCOUNT_ID) &&
-      e.CLOUDFLARE_API_TOKEN?.length >= 20,
-    "CREDENTIAL_REQUIRED",
-  );
-  return {
-    CLOUDFLARE_ACCOUNT_ID: e.CLOUDFLARE_ACCOUNT_ID,
-    CLOUDFLARE_API_TOKEN: e.CLOUDFLARE_API_TOKEN,
-  };
-};
 async function guard() {
   authorize(e, sha, quiet("git", ["rev-parse", "HEAD"], root).trim());
   requireSafe(
@@ -65,33 +43,11 @@ async function guard() {
     "STALE_RELEASE",
   );
 }
-function publish(dir, branch) {
-  requireSafe(validName(e.PAGES), "PAGES_NAME");
-  const log = quiet(
-    wrangler,
-    [
-      "pages",
-      "deploy",
-      join(folder, "web"),
-      "--project-name",
-      e.PAGES,
-      "--branch",
-      branch,
-      "--commit-hash",
-      sha,
-      "--commit-message",
-      "Verified build " + sha,
-    ],
-    dir,
-    credentials(),
-  );
-  const url = log
-    .match(/https:\/\/[a-z0-9]+\.[a-z0-9-]+\.pages\.dev\b/g)
-    ?.find((url) => url.endsWith("." + e.PAGES + ".pages.dev"));
-  requireSafe(url, "PAGES_RESULT");
+async function publish(branch) {
+  const url = await cloudflare(e).pages(folder, branch);
   summary("Pages " + branch + " · " + sha + " · " + url);
 }
-function preview(dir) {
+function preview() {
   const event = JSON.parse(readFileSync(e.GITHUB_EVENT_PATH, "utf8")),
     pr = event.pull_request;
   requireSafe(
@@ -110,20 +66,18 @@ function preview(dir) {
       checked(true) === e.DIGEST,
     "PREVIEW_DENIED",
   );
-  publish(dir, "pr-" + pr.number);
+  return publish("pr-" + pr.number);
 }
-async function run(dir) {
-  requireSafe(
-    e.GITHUB_ACTIONS === "true" && /^[a-f0-9]{40}$/.test(sha),
-    "ACTIONS_ONLY",
-  );
+async function run() {
+  requireActions(e);
+  requireSafe(/^[a-f0-9]{40}$/.test(sha), "INVALID_SHA");
   if (task === "pack") {
     const demo = e.GITHUB_EVENT_NAME === "pull_request";
     pack(folder, demo);
     appendFileSync(e.GITHUB_OUTPUT, "digest=" + checked(demo) + "\n");
     return;
   }
-  if (task === "preview") return preview(dir);
+  if (task === "preview") return preview();
   const cfg = config(e);
   const release = ["schema", "worker", "health", "pages", "smoke"].includes(
     task,
@@ -143,17 +97,22 @@ async function run(dir) {
     }
   }
   await guard();
-  if (task === "pages") return publish(dir, "main");
-  const path = join(dir, "wrangler.json");
-  writeFileSync(path, JSON.stringify(cfg));
+  if (task === "pages") return publish("main");
+  const client = cloudflare(e);
+  if (task === "worker") {
+    const version = await client.worker(cfg, folder);
+    summary("Worker " + version + " · " + sha);
+    return;
+  }
+  requireSafe(["backup", "migration", "schema"].includes(task), "TASK_SCOPE");
+  await client.verifyDatabase();
   if (task === "backup") {
     requireSafe(
       e.CONFIRM === "BACKUP" && e.GITHUB_EVENT_NAME === "workflow_dispatch",
       "BACKUP_APPROVAL",
     );
     const digest = await backup(
-      path,
-      credentials(),
+      client.exportData,
       e.BACKUP_PUBLIC_KEY,
       e.BACKUP_FINGERPRINT,
       join(e.RUNNER_TEMP, "sealed"),
@@ -161,36 +120,14 @@ async function run(dir) {
     summary("Encrypted backup SHA-256 " + digest + " · " + sha);
     return;
   }
-  const cmd = (args) =>
-    quiet(wrangler, [...args, "--config", path], dir, credentials());
-  if (task === "worker") {
-    copyFileSync(join(folder, "index.js"), join(dir, "index.js"));
-    const log = cmd(["deploy", "--no-bundle"]);
-    const version = log.match(/Version ID:\s*([a-f0-9-]{36})/i)?.[1];
-    requireSafe(version, "WORKER_RESULT");
-    summary("Worker version " + version + " · " + sha);
-    return;
-  }
-  const query = (sql) => {
-    const response = JSON.parse(
-      cmd(["d1", "execute", "DB", "--remote", "--json", "--command", sql]),
-    );
-    requireSafe(
-      response.length === 1 &&
-        response[0].success === true &&
-        Array.isArray(response[0].results),
-      "D1_RESPONSE",
-    );
-    return response[0].results;
-  };
-  const tables = query(
-    "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*' AND name NOT GLOB '_cf_*' LIMIT 100",
+  const { query } = client;
+  const tables = (
+    await query(
+      "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*' AND name NOT GLOB '_cf_*' LIMIT 100",
+    )
   ).map((row) => row.name);
-  const history = () =>
-    query(
-      "SELECT name FROM d1_migrations ORDER BY id LIMIT " + (files.length + 1),
-    ).map((row) => row.name);
-  const applied = tables.includes("d1_migrations") ? history() : [];
+  const history = async () => (await query(historySQL)).map((row) => row.name);
+  const applied = tables.includes("d1_migrations") ? await history() : [];
   const empty = tables.every((t) => t === "d1_migrations") && !applied.length;
   requireSafe(empty || applied.length > 0, "UNMANAGED_SCHEMA");
   const { digest, pending } = plan(e, applied);
@@ -215,22 +152,23 @@ async function run(dir) {
   if (e.MODE === "inspect") return;
   requireSafe(e.MODE === "apply", "UNKNOWN_MODE");
   allowMigration(e, applied, empty);
-  const pathToSQL = join(dir, "migrations");
-  const { mkdirSync } = await import("node:fs");
-  mkdirSync(pathToSQL);
-  for (const f of files) copyFileSync(join(migrations, f), join(pathToSQL, f));
   await guard();
-  cmd(["d1", "migrations", "apply", "DB", "--remote"]);
+  if (!tables.includes("d1_migrations")) await query(createHistory);
+  for (const file of pending) {
+    const now = await history();
+    requireSafe(plan(e, now).pending[0] === file, "SCHEMA_CHANGED");
+    await query(migrationBatch(file));
+  }
   requireSafe(
-    !plan(e, history()).pending.length &&
-      !query("PRAGMA foreign_key_check").length &&
-      query("PRAGMA quick_check")[0]?.quick_check === "ok",
+    !plan(e, await history()).pending.length &&
+      !(await query("PRAGMA foreign_key_check")).length &&
+      (await query("PRAGMA quick_check"))[0]?.quick_check === "ok",
     "SCHEMA_VERIFY",
   );
   summary("Verified migration " + digest + " · backup reference " + e.BACKUP);
 }
 try {
-  await temporary(run);
+  await run();
 } catch (error) {
   console.error(
     "Operation stopped",

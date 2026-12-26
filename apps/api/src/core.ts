@@ -2,7 +2,8 @@ import type { Context } from "hono";
 import { z } from "zod";
 import type { Session } from "@msf/shared";
 export type Config = {
-  Bindings: Omit<Env, "APP_ORIGIN" | "VERSION" | "API_ORIGIN"> & {
+  Bindings: {
+    DB: D1Database;
     APP_ORIGIN: string;
     API_ORIGIN: string;
     VERSION: string;

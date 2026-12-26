@@ -1,6 +1,6 @@
 # My Small Family · contributor guidance
 
-Current approved scope is Phase 6, local testing only. Read [progress](docs/PROGRESS.md) and [implementation plan](docs/IMPLEMENTATION_PLAN.md) first. Do not create staging resources, deploy, publish or enable hosted workflows without authorization. Preserve unrelated changes. No automatic upgrades, paid services or external publication.
+Current approved scope includes credential-free GitHub Actions CI with synthetic fixtures on a feature branch and pull request. Read [progress](docs/PROGRESS.md) and [implementation plan](docs/IMPLEMENTATION_PLAN.md) first. Do not create staging resources, deploy or enable release automation without separate authorization. Preserve unrelated changes. No automatic upgrades, paid services or external publication.
 
 - English source, identifiers, technical documentation, SQL and API contracts. Use translatable id-ID and English UI, IDR and Asia/Jakarta defaults.
 - The pnpm workspace directories are apps/web, apps/api, packages/shared and packages/database. Use strict TypeScript, feature modules and a single Hono Worker. Keep shared code pure. Pages hosts the static Vite application, D1 is the only DB. No alternate infrastructure without approval.

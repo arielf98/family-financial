@@ -2,6 +2,7 @@ node_modules/
 .pnpm-store/
 dist/
 .wrangler/
+.msf-local/
 .dev.vars*
 !.dev.vars.example
 .env*
@@ -22,7 +23,6 @@ coverage/
 test-results/
 playwright-report/
 .DS_Store
-apps/api/worker-configuration.d.ts
 dist-test/
 dist-demo/
 release-out/

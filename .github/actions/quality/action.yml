@@ -17,20 +17,45 @@ runs:
     - uses: ./.github/actions/setup
       with:
         checks: "true"
-    - shell: bash
+    - name: Audit installed dependency versions
+      shell: bash
+      run: pnpm audit --audit-level high
+    - name: Lint, formatting and strict types
+      shell: bash
       run: |
-        pnpm audit --audit-level high
         pnpm lint
         pnpm format:check
         pnpm typecheck
+    - name: Unit and isolated D1 integration tests
+      shell: bash
+      run: |
         pnpm test
         pnpm db:migrate:local
         pnpm test:integration
-        pnpm build
-        pnpm test:recovery
-        pnpm test:ops
+    - name: Build Pages and bundle Worker
+      shell: bash
+      run: pnpm build
+    - name: Verify encrypted recovery with synthetic records
+      shell: bash
+      run: pnpm test:recovery
+    - name: Check release controls and rehearse rollback
+      shell: bash
+      run: pnpm test:ops
+    - name: Verify browser flows on loopback
+      shell: bash
+      run: |
         pnpm exec playwright install --with-deps chromium
         pnpm test:e2e
+    - name: Report verified commit
+      shell: bash
+      run: |
+        {
+          echo "### My Small Family checks passed"
+          echo "Commit $GITHUB_SHA"
+          echo "- Dependency audit, lint, format and type checks"
+          echo "- Unit tests, isolated local D1 and Chromium"
+          echo "- Static build, Worker bundle, encrypted recovery and release controls"
+        } >> "$GITHUB_STEP_SUMMARY"
     - id: pack
       if: inputs.package == 'true'
       shell: bash

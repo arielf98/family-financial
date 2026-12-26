@@ -12,9 +12,6 @@ on:
         required: true
 permissions:
   contents: read
-env:
-  WRANGLER_SEND_METRICS: "false"
-  WRANGLER_HIDE_BANNER: "true"
 jobs:
   backup:
     if: github.ref == 'refs/heads/main' && vars.PRODUCTION_ENABLED == 'true' && inputs.approved_sha == github.sha && inputs.confirm == 'BACKUP' && github.event.repository.private

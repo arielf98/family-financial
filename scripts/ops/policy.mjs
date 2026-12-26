@@ -50,20 +50,9 @@ export function config(env) {
   );
   return {
     name,
-    main: "index.js",
+    database_id,
     compatibility_date: "2026-12-16",
-    workers_dev: true,
-    preview_urls: false,
-    send_metrics: false,
     vars: { VERSION, APP_ORIGIN, API_ORIGIN },
-    d1_databases: [
-      {
-        binding: "DB",
-        database_id,
-        database_name,
-        migrations_dir: "migrations",
-      },
-    ],
   };
 }
 export function authorize(env, head, checkout) {

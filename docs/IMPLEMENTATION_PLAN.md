@@ -1,6 +1,6 @@
 # Implementation plan and decision record
 
-**Phase 6 approved locally. Stop before cloud provisioning or publication.** The owner chose local simulation and deferred staging. It grants no authorization to publish code, create cloud resources, pay for services or deploy production. Work in small functional slices. Review evidence at each phase boundary before the next phase.
+**GitHub CI authorized for synthetic verification.** The owner cancelled staging. Do not create cloud resources, pay for services or deploy production. Work in small functional slices. Review evidence at each phase boundary before the next phase.
 
 ## Decisions requested
 

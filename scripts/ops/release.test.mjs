@@ -1,3 +1,5 @@
+import { spawnSync } from "node:child_process";
+import { requireActions } from "./build-origin.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
@@ -9,7 +11,7 @@ import {
   appendFileSync,
 } from "node:fs";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
-import { temporary, root, files, wrangler, quiet } from "./tools.mjs";
+import { temporary, root, files, quiet } from "./tools.mjs";
 import {
   config,
   authorize,
@@ -159,19 +161,13 @@ test("real preview has no API, and rejects extra scripts, altered files and syml
     appendFileSync(join(folder, "web/index.html"), " ");
     assert.notEqual(check(), expected);
   }));
-test("dry-run a production bundle, test private routes, rehearse partial release and rollback locally", () =>
+test("validate a production bundle, test private routes, rehearse partial release and rollback locally", () =>
   temporary(async (dir) => {
     const current = build(dir, sha),
       last = build(dir, prior);
     const hash = inspectBundle(current, sha, env.API);
     assert.notEqual(hash, inspectBundle(last, prior, env.API));
     assert.throws(() => inspectBundle(current, prior, env.API));
-    writeFileSync(join(current, "wrangler.json"), JSON.stringify(config(env)));
-    quiet(
-      wrangler,
-      ["deploy", "--dry-run", "--no-bundle", "--outdir", join(dir, "dry")],
-      current,
-    );
     let site = last;
     async function run(version, fn) {
       const mf = new Miniflare(
@@ -247,3 +243,64 @@ test("dry-run a production bundle, test private routes, rehearse partial release
       await smoke({ ...env, GITHUB_SHA: prior }, true, request);
     });
   }));
+
+test("only this repository's GitHub-hosted runners can enter the release script", () => {
+  const source = {
+    GITHUB_ACTIONS: "true",
+    GITHUB_REPOSITORY_ID: "1505285770",
+    GITHUB_REPOSITORY: "arielf98/family-financial",
+    RUNNER_ENVIRONMENT: "github-hosted",
+  };
+  requireActions(source);
+  for (const other of [
+    { WORKERS_CI: "1" },
+    { CF_PAGES: "1" },
+    { RUNNER_DEBUG: "1" },
+    { GITHUB_ACTIONS: "false" },
+    { GITHUB_REPOSITORY_ID: "1" },
+    { GITHUB_REPOSITORY: "fork/family-financial" },
+    { RUNNER_ENVIRONMENT: "self-hosted" },
+  ]) {
+    assert.throws(
+      () => requireActions({ ...source, ...other }),
+      /ACTIONS_ONLY/,
+    );
+  }
+});
+test("native Git builds stop before publication and CI has no separate deployment CLI", () => {
+  const run = (extra) =>
+    spawnSync(process.execPath, [join(root, "scripts/ops/check-build.mjs")], {
+      env: extra,
+      encoding: "utf8",
+    });
+  for (const extra of [
+    { WORKERS_CI: "1" },
+    { WORKERS_CI_BUILD_UUID: "example" },
+    { WORKERS_CI_BRANCH: "main" },
+    { CF_PAGES: "1" },
+    { CF_PAGES_COMMIT_SHA: sha },
+  ]) {
+    const result = run(extra);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /CLOUDFLARE_GIT_BUILD_DISABLED/);
+  }
+  assert.equal(run({}).status, 0);
+  for (const file of [
+    "pnpm-lock.yaml",
+    "package.json",
+    "apps/web/package.json",
+    "apps/api/package.json",
+    ".github/actions/quality/action.yml",
+    "scripts/ops/actions.mjs",
+  ]) {
+    assert.doesNotMatch(
+      readFileSync(join(root, file), "utf8"),
+      /\bwrangler\b/i,
+    );
+  }
+  assert.match(
+    JSON.parse(readFileSync(join(root, "apps/web/package.json"), "utf8"))
+      .scripts.build,
+    /check-build\.mjs && vite build/,
+  );
+});

@@ -16,7 +16,7 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "pnpm --filter @msf/api types && pnpm -r --if-present typecheck && tsc --noEmit -p tests",
+    "typecheck": "pnpm -r --if-present typecheck && tsc --noEmit -p tests",
     "test": "vitest run tests/unit.test.ts",
     "test:integration": "pnpm build:api && vitest run tests/integration.test.ts tests/ledger.test.ts",
     "test:e2e": "pnpm build:api && pnpm --filter @msf/web exec vite build --mode test --outDir dist-test && playwright test",
@@ -37,6 +37,8 @@
     "@playwright/test": "^1.66.1",
     "vitest": "^5",
     "miniflare": "5.20261216.0",
-    "prettier": "^3"
+    "prettier": "^3",
+    "esbuild": "0.28.2",
+    "@noble/hashes": "2.0.1"
   }
 }

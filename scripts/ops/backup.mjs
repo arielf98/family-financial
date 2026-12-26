@@ -8,14 +8,7 @@ import {
   constants,
 } from "node:fs";
 import { join } from "node:path";
-import {
-  files,
-  requireSafe,
-  quiet,
-  checksum,
-  temporary,
-  wrangler,
-} from "./tools.mjs";
+import { files, requireSafe, quiet, checksum, temporary } from "./tools.mjs";
 
 export const tables = [
   "workspaces",
@@ -184,24 +177,10 @@ export function decrypt(dir, encrypted, expected, home) {
   );
   return inspect(file);
 }
-export async function backup(
-  config,
-  remote,
-  publicKey,
-  fingerprint,
-  destination,
-) {
+export async function backup(exportData, publicKey, fingerprint, destination) {
   return temporary(async (dir) => {
     const file = join(dir, "export.sql");
-    const options = remote
-      ? ["--remote", "--config", config]
-      : ["--local", "--config", config];
-    quiet(
-      wrangler,
-      ["d1", "export", "DB", ...options, "--output", file],
-      dir,
-      remote || {},
-    );
+    await exportData(file);
     const { output, hash } = seal(dir, file, publicKey, fingerprint);
     mkdirSync(destination, { mode: 0o700 });
     copyFileSync(

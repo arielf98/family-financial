@@ -1,6 +1,13 @@
 # Deployment runbook · disabled by default
 
-The workflow files have local verification only. No resources have been created. Never execute the first production release without a separate explicit approval.
+GitHub-hosted CI has passed. The remote release path has not been exercised. Never execute the first production release without separate explicit approval.
+
+## One release path
+
+1. In Cloudflare open Workers & Pages, select family-financial, then Settings → Builds → Disconnect for arielf98/family-financial. Confirm the repository is disconnected. This removes the native build trigger. Keep the Worker, account, database and other repository connections intact. See [Disconnecting builds](https://developers.cloudflare.com/workers/ci-cd/builds/#disconnecting-builds).
+2. Use a Direct Upload Pages project without Git builds. Leave the GitHub repository variables PRODUCTION_ENABLED, AUTO_RELEASE and PREVIEW_ENABLED set to false until separately authorized. Confirm skipped deployment jobs in the Actions run. The Workers Git connection does not supply Actions with its own protected deployment tokens.
+3. Use pnpm dev:api and pnpm build:api for local execution and dry runs. The development configuration requires the local script marker. The [build guard](../scripts/ops/check-build.mjs) stops native [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) and [Pages Git builds](https://developers.cloudflare.com/pages/configuration/build-configuration/) before the configured deploy command. A connected native build will intentionally fail until disconnected. This check only covers revisions and commands that invoke it. It does not change Cloudflare settings or restrict an account administrator.
+4. GitHub-hosted Linux jobs use the pinned Wrangler binary in apps/api and a separate generated release configuration. Never replace the local configuration with production bindings or add a root npx wrangler deploy command. Keep the account on Free and check available quotas before any authorized release.
 
 ## Bootstrap
 

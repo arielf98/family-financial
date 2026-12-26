@@ -6,6 +6,12 @@ paths = Dir[".github/{workflows/*.yml,actions/*/action.yml}"]
 abort "Workflow count" unless paths.size == 7
 paths.each do |path|
   doc = YAML.safe_load(File.read(path))
+  if path.end_with?("/quality/action.yml")
+    commands = doc.fetch("runs").fetch("steps").map { |step| step["run"].to_s }.join("\n").lines.map(&:strip)
+    required = ["audit --audit-level high", "lint", "format:check", "typecheck", "test", "db:migrate:local", "test:integration", "build", "test:recovery", "test:ops", "test:e2e"]
+    required.each { |command| abort "Missing check" unless commands.include?("pnpm " + command) }
+    abort "Deployment authority in checks" if File.read(path).match?(/secrets\.|--remote|continue-on-error|pull_request_target/)
+  end
   groups = doc["jobs"] || {"action" => doc.fetch("runs")}
   if doc["jobs"]
     abort "Permissions" unless doc["permissions"] == {"contents"=>"read"}

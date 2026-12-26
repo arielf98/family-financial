@@ -16,9 +16,6 @@ on:
         required: true
 permissions:
   contents: read
-env:
-  WRANGLER_SEND_METRICS: "false"
-  WRANGLER_HIDE_BANNER: "true"
 jobs:
   manual:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.PRODUCTION_ENABLED == 'true' && inputs.approved_sha == github.sha
