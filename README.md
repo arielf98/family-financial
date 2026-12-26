@@ -1,5 +1,7 @@
 # My Small Family
 
+[GitHub Actions runs](https://github.com/arielf98/family-financial/actions/workflows/ci.yml) · [Pipeline and release controls](docs/CI_CD.md)
+
 **Phase 6 · local security and recovery verification**. Invited family members use passkeys to manage wallets, categories and whole-IDR transactions. The overview shows current and historical balances, cash flow, net expenses, savings rate and recent activity. Use fictional data. CSV review, history, reversal, filtered export and interactive analytics are available locally. Monthly budgets, savings allocations, reconciliation and closing are available under **Rencana**. The **Agen** page supports local structured drafts and review. Deployment remains a separate milestone.
 
 ## Run locally
@@ -65,7 +67,7 @@ pnpm test:ops
 
 The hosted CI gate also uses pnpm audit --audit-level high with registry access. Offline verification checks dependency integrity separately.
 
-pnpm build:api is a Wrangler dry run. pnpm build:web emits a local-only dist. The [checks workflow](.github/workflows/ci.yml) receives no deployment secrets. Hosted operations are opt-in and still unauthorized. Never use the current bindings or URLs for production. The isolated [backup drill](docs/BACKUP_RECOVERY.md) requires GnuPG 2.x and gpgconf. The [release tests](docs/CI_CD.md) use Node, Ruby with Psych, Bash and local Miniflare. See the [security review](docs/SECURITY_AUDIT.md) for outstanding gates.
+pnpm build:api is a Wrangler dry run. pnpm build:web emits a local-only dist. The [checks workflow](.github/workflows/ci.yml) receives no deployment secrets. Only credential-free GitHub verification is authorized. Leave deployment switches off. Never use the current bindings or URLs for production. The isolated [backup drill](docs/BACKUP_RECOVERY.md) requires GnuPG 2.x and gpgconf. The [release tests](docs/CI_CD.md) use Node, Ruby with Psych, Bash and local Miniflare. See the [security review](docs/SECURITY_AUDIT.md) for outstanding gates.
 
 ## Design and operating procedures
 

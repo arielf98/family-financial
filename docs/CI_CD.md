@@ -1,6 +1,6 @@
 # GitHub Actions release runbook
 
-All [five workflows](../.github/workflows) and both [composite actions](../.github/actions) are implemented and locally checked. No GitHub job, environment protection, token or cloud setting has been tested on a provider. Keep PREVIEW_ENABLED, PRODUCTION_ENABLED and AUTO_RELEASE unset or false. No publication is authorized. GitHub Actions is the sole release orchestrator. Protect main and use feature/* or fix/* pull requests. Disable Pages Git integration and Workers Builds.
+All [five workflows](../.github/workflows) and both [composite actions](../.github/actions) are implemented and locally checked. The hosted CI check runs without Cloudflare credentials. No environment protection, deployment token or cloud release has been verified. Keep PREVIEW_ENABLED, PRODUCTION_ENABLED and AUTO_RELEASE unset or false. Only GitHub source review and CI are authorized. No Cloudflare publication is authorized. GitHub Actions is the sole release orchestrator. Protect main and use feature/* or fix/* pull requests. Disable Pages Git integration and Workers Builds.
 
 ## Workflow graph
 
