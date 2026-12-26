@@ -1,5 +1,11 @@
 # Progress · 2026-12-26
 
+## Hosted CI · 2026-12-26
+
+The owner cancelled staging and requested the GitHub pipeline. The [feature pull request](https://github.com/arielf98/family-financial/pull/3) runs the credential-free checks on GitHub-hosted Linux. [Run 51947208088](https://github.com/arielf98/family-financial/actions/runs/51947208088/job/160610751127) succeeded for PR head 10d005f. The registry audit reported no known vulnerabilities at that time. The logs confirm 22 unit tests, 55 isolated D1 integration tests, 5 release-control tests and 9 browser tests passed. Synthetic encrypted recovery took 7.799 seconds. Preview, production and artifact upload were skipped.
+
+This verifies CI only. No staging, production deployment, real database migration or production backup was run. Leave all release switches off. A Git provider connection alone does not configure Actions deployment credentials. Verify native build triggers independently before enabling deployment. The production backup workflow requires a private repository, so encrypted artifact publication is blocked on this public repository.
+
 ## Phase 6 · local security, recovery and release rehearsal
 
 The owner approved local work only. No cloud resources, account settings, hosted Actions runs, deployment, paid service, actual backup key or personal financial records were used. The first hosted test and first release still need separate authorization.
