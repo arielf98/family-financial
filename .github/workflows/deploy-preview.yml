@@ -10,9 +10,6 @@ on:
         required: true
 permissions:
   contents: read
-env:
-  WRANGLER_SEND_METRICS: "false"
-  WRANGLER_HIDE_BANNER: "true"
 jobs:
   preview:
     if: github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type == 'User' && vars.PREVIEW_ENABLED == 'true' && inputs.tested == github.sha

@@ -22,9 +22,6 @@ on:
         type: string
 permissions:
   contents: read
-env:
-  WRANGLER_SEND_METRICS: "false"
-  WRANGLER_HIDE_BANNER: "true"
 jobs:
   local:
     if: github.ref == 'refs/heads/main' && vars.PRODUCTION_ENABLED == 'true' && inputs.approved_sha == github.sha

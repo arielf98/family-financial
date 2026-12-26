@@ -3,11 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "MSF_LOCAL_WORKER=1 wrangler dev --ip 127.0.0.1 --port 8787",
-    "build": "MSF_LOCAL_WORKER=1 wrangler deploy --dry-run --outdir dist",
-    "types": "MSF_LOCAL_WORKER=1 wrangler types",
+    "dev": "node ../../scripts/ops/build-worker.mjs --dev",
+    "build": "node ../../scripts/ops/build-worker.mjs",
     "typecheck": "tsc --noEmit",
-    "migrate": "wrangler d1 migrations apply DB --local"
+    "migrate": "node ../../scripts/ops/migrate-local.mjs"
   },
   "dependencies": {
     "@msf/database": "workspace:*",
@@ -18,6 +17,6 @@
     "zod": "^4"
   },
   "devDependencies": {
-    "wrangler": "4.176.0"
+    "@cloudflare/workers-types": "5.20261216.1"
   }
 }

@@ -85,6 +85,7 @@ export default defineConfig(({ mode }) => {
           "**/backups/**",
           "**/.git/**",
           "**/.wrangler/**",
+          "**/.msf-local/**",
           "**/.dev.vars*",
         ],
       },

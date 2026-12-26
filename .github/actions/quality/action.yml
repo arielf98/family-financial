@@ -32,7 +32,7 @@ runs:
         pnpm test
         pnpm db:migrate:local
         pnpm test:integration
-    - name: Build Pages and dry-run Worker
+    - name: Build Pages and bundle Worker
       shell: bash
       run: pnpm build
     - name: Verify encrypted recovery with synthetic records
@@ -54,7 +54,7 @@ runs:
           echo "Commit $GITHUB_SHA"
           echo "- Dependency audit, lint, format and type checks"
           echo "- Unit tests, isolated local D1 and Chromium"
-          echo "- Static build, Worker dry run, encrypted recovery and release controls"
+          echo "- Static build, Worker bundle, encrypted recovery and release controls"
         } >> "$GITHUB_STEP_SUMMARY"
     - id: pack
       if: inputs.package == 'true'

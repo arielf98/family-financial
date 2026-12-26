@@ -4,11 +4,11 @@ export default [
   {
     ignores: [
       "**/.wrangler/**",
+      "**/.msf-local/**",
       "**/dist/**",
       "**/dist-test/**",
       "**/dist-demo/**",
       "release-out/**",
-      "**/worker-configuration.d.ts",
       "playwright-report/**",
       "test-results/**",
     ],

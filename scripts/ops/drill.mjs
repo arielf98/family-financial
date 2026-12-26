@@ -1,62 +1,22 @@
-import {
-  unlinkSync,
-  mkdirSync,
-  writeFileSync,
-  readFileSync,
-  cpSync,
-} from "node:fs";
+import { unlinkSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomUUID, randomBytes } from "node:crypto";
-import { Miniflare, convertV4MiniflareOptions } from "miniflare";
+import { Miniflare } from "miniflare";
+import { localOptions, exportLocal, migrate, withDatabase } from "./local.mjs";
 import {
-  root,
   files,
   requireSafe,
   quiet,
   temporary,
   sha,
-  migrations,
-  wrangler,
   checksum,
 } from "./tools.mjs";
 import { backup, seal, decrypt, tables, ephemeral } from "./backup.mjs";
 
-const dbId = randomUUID();
-function local(dir) {
-  mkdirSync(dir);
-  cpSync(migrations, join(dir, "migrations"), { recursive: true });
-  writeFileSync(
-    join(dir, "wrangler.json"),
-    JSON.stringify({
-      name: "msf-isolated",
-      compatibility_date: "2026-12-16",
-      d1_databases: [
-        {
-          binding: "DB",
-          database_id: dbId,
-          database_name: "msf-drill",
-          remote: false,
-        },
-      ],
-    }),
-  );
-  quiet(wrangler, ["d1", "migrations", "apply", "DB", "--local"], dir);
-  return dir;
+async function targetWorker(dir) {
+  await withDatabase(dir, migrate);
+  return new Miniflare({ ...localOptions(dir, true), port: 0 });
 }
-const worker = (dir) =>
-  new Miniflare(
-    convertV4MiniflareOptions({
-      host: "127.0.0.1",
-      modules: true,
-      scriptPath: join(root, "apps/api/dist/index.js"),
-      compatibilityDate: "2026-12-16",
-      resourcePersistencePath: join(dir, ".wrangler/state/v3"),
-      cf: false,
-      logRequests: false,
-      d1Databases: { DB: dbId },
-      bindings: { VERSION: "local", APP_ORIGIN: "http://localhost:5173" },
-    }),
-  );
 const w = randomUUID(),
   owner = randomUUID(),
   a = randomUUID(),
@@ -402,15 +362,14 @@ async function verify(mf, db) {
   );
 }
 async function drill(dir) {
-  const origin = local(join(dir, "source"));
-  const source = worker(origin);
-  try {
-    await fixture(await source.getD1Database("DB"));
-  } finally {
-    await source.dispose();
-  }
+  const origin = join(dir, "source");
+  await withDatabase(origin, async (db) => {
+    await migrate(db);
+    await fixture(db);
+  });
   const file = join(dir, "fixture.sql");
-  quiet(wrangler, ["d1", "export", "DB", "--local", "--output", file], origin);
+  const dump = (path) => withDatabase(origin, (db) => exportLocal(db, path));
+  await dump(file);
   const home = join(dir, "keys");
   mkdirSync(home, { mode: 0o700 });
   const gpg = (args) =>
@@ -441,13 +400,7 @@ async function drill(dir) {
     requireSafe(rejected, "WRONG_RECIPIENT_ACCEPTED");
     const encrypted = join(dir, "encrypted");
     unlinkSync(file);
-    const hash = await backup(
-      join(origin, "wrangler.json"),
-      null,
-      pub,
-      fingerprint,
-      encrypted,
-    );
+    const hash = await backup(dump, pub, fingerprint, encrypted);
     const output = join(encrypted, "backup.sql.gpg");
     requireSafe(
       readFileSync(join(encrypted, "backup.sha256"), "utf8").trim() ===
@@ -471,7 +424,7 @@ async function drill(dir) {
       requireSafe(blocked, "CORRUPTION_ACCEPTED");
     }
     const restored = decrypt(dir, output, hash, home);
-    const target = worker(local(join(dir, "target")));
+    const target = await targetWorker(join(dir, "target"));
     try {
       const db = await target.getD1Database("DB");
       await restore(db, restored);
@@ -495,7 +448,7 @@ async function verifyBackup(dir) {
     "ABSOLUTE_PATH_REQUIRED",
   );
   const src = decrypt(dir, BACKUP_FILE, BACKUP_SHA256, GNUPGHOME);
-  const target = worker(local(join(dir, "target")));
+  const target = await targetWorker(join(dir, "target"));
   try {
     await restore(await target.getD1Database("DB"), src);
     console.log("Disposable recovery verified");
