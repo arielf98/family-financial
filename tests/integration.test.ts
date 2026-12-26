@@ -90,6 +90,13 @@ test("minimal health, exact browser origins, body limit and unauthenticated acce
   const health = await call("/health", null);
   expect(await health.json()).toEqual({ status: "ok", version: "local" });
   expect(health.headers.get("cache-control")).toBe("no-store");
+  expect(
+    (
+      await env.mf.dispatchFetch(
+        "https://fixture-api.example.workers.dev/health",
+      )
+    ).status,
+  ).toBe(503);
   const wrong = await call(
     "/foundation",
     owner,
@@ -272,6 +279,33 @@ test("an audit failure rolls back the wallet insert", async () => {
     ).toBe(0);
   } finally {
     await env.db.prepare("DROP TRIGGER block_audit").run();
+  }
+});
+test("a session aging during invite creation rolls back the invitation and audit", async () => {
+  const count = () =>
+    env.db.prepare("SELECT count(*) n FROM invitations").first("n");
+  const before = await count();
+  await env.db
+    .prepare(
+      "CREATE TRIGGER age_session AFTER INSERT ON invitations BEGIN UPDATE sessions SET created=unixepoch()-301 WHERE member=NEW.issuer; END",
+    )
+    .run();
+  try {
+    expect(
+      (await call("/invitations", owner, { role: "member", name: "Expiry" }))
+        .status,
+    ).toBe(409);
+    expect(await count()).toBe(before);
+    expect(
+      await env.db
+        .prepare(
+          "SELECT count(*) n FROM sessions WHERE member=? AND created<unixepoch()-300",
+        )
+        .bind(owner)
+        .first("n"),
+    ).toBe(0);
+  } finally {
+    await env.db.prepare("DROP TRIGGER age_session").run();
   }
 });
 test("access loss, stale owner and expired sessions", async () => {

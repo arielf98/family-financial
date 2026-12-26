@@ -1,8 +1,10 @@
-# Security proposal and release gates
+# Security policy and release gates
 
-## Phase 5 implementation status
+## Phase 6 implementation status
 
-Local testing only. [SimpleWebAuthn server](https://simplewebauthn.dev/docs/packages/server) and [browser](https://simplewebauthn.dev/docs/packages/browser) implement the no-domain experiment. The Worker rejects any configured UI origin other than http://localhost:5173. RP ID is localhost. Require a discoverable passkey, exact origin, user verification, challenge and credential checks. Local registration requires a 256-bit invitation, a spare passkey requires a fresh session. The Worker atomically consumes a challenge with a 120-second deadline. Session and invitation secrets are random 256-bit values. Only SHA-256 digests are persisted. Sessions expire after 15 minutes, fresh verification after five. Browser credentials are in memory and cookies are omitted. User preferences alone enter browser storage.
+See the [local security review](SECURITY_AUDIT.md) and [drill](BACKUP_RECOVERY.md).
+
+Local testing only. [SimpleWebAuthn server](https://simplewebauthn.dev/docs/packages/server) and [browser](https://simplewebauthn.dev/docs/packages/browser) implement the no-domain experiment. Local mode requires http://localhost:5173 and RP ID localhost. A release requires a full commit SHA, an exact HTTPS Pages origin and the configured workers.dev hostname. Preview origins have no production API grant. The RP ID follows the approved UI hostname. Require a discoverable passkey, exact origin, user verification, challenge and credential checks. Local registration requires a 256-bit invitation, a spare passkey requires a fresh session. The Worker atomically consumes a challenge with a 120-second deadline. Session and invitation secrets are random 256-bit values. Only SHA-256 digests are persisted. Sessions expire after 15 minutes, fresh verification after five. Browser credentials are in memory and cookies are omitted. User preferences alone enter browser storage.
 
 Auth requests share a fixed-window D1 throttle of 40 steps per ten minutes per network bucket, with an additional 60 writes per minute per member. Local clients can supply network headers, so this is a simulation. Reassess edge-provided identity and quota exhaustion before staging. Request bodies are limited to 32 KiB. The local preview and generated Pages headers enforce a restrictive CSP. The development server has a separate policy for module reloads. Financial and membership writes verify the current session again in the audit batch, denying stale membership. Disabling a member blocks both subsequent reads and new logins. A previously loaded tab may show old data until the next request, visibility change or expiry.
 

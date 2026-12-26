@@ -244,7 +244,7 @@ api.post("/verify", async (c) => {
       db
         .prepare(
           `INSERT INTO passkeys(id,member,public_key,counter) VALUES(?,(SELECT id FROM members WHERE id=? AND disabled=0
-   AND (?='register' OR EXISTS(SELECT 1 FROM sessions WHERE digest=? AND member=members.id AND expires>unixepoch()))),?,?)`,
+   AND (?='register' OR EXISTS(SELECT 1 FROM sessions WHERE digest=? AND member=members.id AND expires>unixepoch() AND created>=unixepoch()-300))),?,?)`,
         )
         .bind(
           key.id,

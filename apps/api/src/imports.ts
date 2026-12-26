@@ -331,7 +331,7 @@ async function finalize(c: Ctx, reverse: boolean) {
       change,
       db
         .prepare(
-          `INSERT INTO audit(id,workspace,actor,action,resource,created,request_id,operation,digest,after) VALUES(?,?,(SELECT m.id FROM members m JOIN sessions a ON a.member=m.id WHERE m.workspace=? AND m.id=? AND m.role=? AND m.disabled=0 AND a.expires>unixepoch() AND a.digest=? AND changes()=?),?,?,unixepoch(),?,?,?,?)`,
+          `INSERT INTO audit(id,workspace,actor,action,resource,created,request_id,operation,digest,after) VALUES(?,?,(SELECT m.id FROM members m JOIN sessions a ON a.member=m.id WHERE m.workspace=? AND m.id=? AND m.role=? AND m.disabled=0 AND a.expires>unixepoch() AND a.digest=? AND (?=0 OR a.created>=unixepoch()-300) AND changes()=?),?,?,unixepoch(),?,?,?,?)`,
         )
         .bind(
           crypto.randomUUID(),
@@ -340,6 +340,7 @@ async function finalize(c: Ctx, reverse: boolean) {
           s.id,
           s.role,
           c.var.digest,
+          Number(reverse),
           state.n,
           reverse ? "import-reverse" : "import-confirm",
           batch,

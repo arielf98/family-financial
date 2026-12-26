@@ -22,7 +22,11 @@
     "test:e2e": "pnpm build:api && pnpm --filter @msf/web exec vite build --mode test --outDir dist-test && playwright test",
     "db:generate": "pnpm --filter @msf/database generate",
     "db:migrate:local": "pnpm --filter @msf/api migrate",
-    "owner:local": "node scripts/owner-local.mjs"
+    "owner:local": "node scripts/owner-local.mjs",
+    "test:recovery": "node scripts/ops/drill.mjs",
+    "backup:local": "node scripts/ops/local-backup.mjs",
+    "restore:verify": "pnpm build:api && node scripts/ops/drill.mjs --verify",
+    "test:ops": "ruby scripts/ops/workflows.rb && node --test scripts/ops/*.test.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

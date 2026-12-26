@@ -24,3 +24,9 @@ playwright-report/
 .DS_Store
 apps/api/worker-configuration.d.ts
 dist-test/
+dist-demo/
+release-out/
+*.asc
+*.p12
+*.pfx
+*.sql.gz

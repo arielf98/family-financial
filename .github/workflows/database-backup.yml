@@ -1,0 +1,60 @@
+name: D1 backup
+on:
+  workflow_dispatch:
+    inputs:
+      approved_sha:
+        description: Exact reviewed main SHA
+        type: string
+        required: true
+      confirm:
+        description: Type BACKUP
+        type: string
+        required: true
+permissions:
+  contents: read
+env:
+  WRANGLER_SEND_METRICS: "false"
+  WRANGLER_HIDE_BANNER: "true"
+jobs:
+  backup:
+    if: github.ref == 'refs/heads/main' && vars.PRODUCTION_ENABLED == 'true' && inputs.approved_sha == github.sha && inputs.confirm == 'BACKUP' && github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    environment: production
+    concurrency:
+      group: msf-production
+      queue: max
+    env:
+      ENABLED: ${{ vars.PRODUCTION_ENABLED }}
+      PAGES: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME }}
+      WORKER: ${{ vars.CLOUDFLARE_WORKER_NAME }}
+      API: ${{ vars.PRODUCTION_API_URL }}
+      APP: ${{ vars.PUBLIC_APP_ORIGIN }}
+      DB_ID: ${{ vars.CLOUDFLARE_D1_DATABASE_ID }}
+      DB_NAME: ${{ vars.CLOUDFLARE_D1_DATABASE_NAME }}
+      TASK: backup
+      TESTED_SHA: ${{ inputs.approved_sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: ./.github/actions/setup
+      - name: backup
+        run: node scripts/ops/actions.mjs backup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.D1_BACKUP_TOKEN }}
+          CONFIRM: ${{ inputs.confirm }}
+          BACKUP_PUBLIC_KEY: ${{ secrets.BACKUP_PUBLIC_KEY }}
+          BACKUP_FINGERPRINT: ${{ vars.BACKUP_FINGERPRINT }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: encrypted-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/sealed/backup.sql.gpg
+            ${{ runner.temp }}/sealed/backup.sha256
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0

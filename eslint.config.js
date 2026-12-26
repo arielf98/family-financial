@@ -6,6 +6,8 @@ export default [
       "**/.wrangler/**",
       "**/dist/**",
       "**/dist-test/**",
+      "**/dist-demo/**",
+      "release-out/**",
       "**/worker-configuration.d.ts",
       "playwright-report/**",
       "test-results/**",

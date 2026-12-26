@@ -1,0 +1,39 @@
+name: Synthetic Pages preview
+on:
+  workflow_call:
+    inputs:
+      digest:
+        type: string
+        required: true
+      tested:
+        type: string
+        required: true
+permissions:
+  contents: read
+env:
+  WRANGLER_SEND_METRICS: "false"
+  WRANGLER_HIDE_BANNER: "true"
+jobs:
+  preview:
+    if: github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type == 'User' && vars.PREVIEW_ENABLED == 'true' && inputs.tested == github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: preview
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha }}
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: bundle-${{ github.sha }}-${{ github.run_attempt }}
+          path: release-out
+      - run: node scripts/ops/actions.mjs preview
+        env:
+          PAGES: ${{ vars.PREVIEW_PAGES_PROJECT }}
+          ENABLED: ${{ vars.PREVIEW_ENABLED }}
+          TESTED_SHA: ${{ inputs.tested }}
+          DIGEST: ${{ inputs.digest }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.PREVIEW_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.PREVIEW_PAGES_TOKEN }}

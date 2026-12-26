@@ -14,6 +14,7 @@ export async function runtime(
   const mf = new Miniflare(
     convertV4MiniflareOptions({
       port,
+      cf: false,
       modules: true,
       scriptPath: "apps/api/dist/index.js",
       compatibilityDate: "2026-12-16",

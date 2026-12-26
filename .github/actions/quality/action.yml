@@ -1,0 +1,45 @@
+name: Required checks
+description: Run the same verification for main, PRs and manual releases
+inputs:
+  package:
+    description: Prepare release or demo
+    default: "false"
+  api:
+    description: Public Worker URL for a release
+    default: ""
+outputs:
+  digest:
+    description: SHA-256 of tested files
+    value: ${{ steps.pack.outputs.digest }}
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/setup
+      with:
+        checks: "true"
+    - shell: bash
+      run: |
+        pnpm audit --audit-level high
+        pnpm lint
+        pnpm format:check
+        pnpm typecheck
+        pnpm test
+        pnpm db:migrate:local
+        pnpm test:integration
+        pnpm build
+        pnpm test:recovery
+        pnpm test:ops
+        pnpm exec playwright install --with-deps chromium
+        pnpm test:e2e
+    - id: pack
+      if: inputs.package == 'true'
+      shell: bash
+      env:
+        API: ${{ inputs.api }}
+      run: |
+        if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+          pnpm --filter @msf/web exec vite build --mode demo --outDir dist-demo
+        else
+          MSF_RELEASE_SHA="$GITHUB_SHA" MSF_RELEASE_API="$API" pnpm build:web
+        fi
+        node scripts/ops/actions.mjs pack

@@ -118,7 +118,7 @@ async function commit(
     statement,
     c.env.DB.prepare(
       `INSERT INTO audit(id,workspace,actor,action,resource,created,request_id,before,after,operation,digest)
- VALUES(?,?,(SELECT m.id FROM members m JOIN sessions s ON m.id=s.member WHERE m.workspace=? AND m.id=? AND m.role=? AND m.disabled=0 AND s.digest=? AND s.expires>unixepoch() AND changes()=1),?,?,unixepoch(),?,?,?,?,?)`,
+ VALUES(?,?,(SELECT m.id FROM members m JOIN sessions s ON m.id=s.member WHERE m.workspace=? AND m.id=? AND m.role=? AND m.disabled=0 AND s.digest=? AND s.expires>unixepoch() AND (?=0 OR s.created>=unixepoch()-300) AND changes()=1),?,?,unixepoch(),?,?,?,?,?)`,
     ).bind(
       crypto.randomUUID(),
       s.workspace,
@@ -126,6 +126,7 @@ async function commit(
       s.id,
       s.role,
       c.var.digest,
+      Number(action === "invite" || action === "disable"),
       action,
       resource,
       c.var.requestId,

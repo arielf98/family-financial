@@ -95,6 +95,21 @@ test("local passkey enrollment, replay, logout and discoverable login", async ({
     await expect(page.getByRole("alert")).toBeVisible();
     await page.getByRole("button", { name: "Masuk dengan passkey" }).click();
     await expect(page.getByText("Keluarga Nusa").first()).toBeVisible();
+    await page.route("**/auth/logout", (route) => route.abort());
+    let warned = false;
+    page.once("dialog", async (dialog) => {
+      warned = dialog.message().includes("15 menit");
+      await dialog.accept();
+    });
+    await page
+      .getByRole("button", { name: "Keluar", exact: true })
+      .first()
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Masuk dengan passkey" }),
+    ).toBeVisible();
+    expect(warned).toBe(true);
+    await expect(page.getByText("Keluarga Nusa")).toHaveCount(0);
   } finally {
     await mf.dispose();
   }
@@ -920,5 +935,49 @@ test("agent key, three structured expenses, human approval, duplicate rejection 
     await fit(390);
   } finally {
     await mf.dispose();
+  }
+});
+test("keyboard access, language and private offline fallback", async ({
+  page,
+  context,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "English" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  for (const width of [320, 375, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 750 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.reload();
+  expect(
+    await page.evaluate(async () =>
+      (
+        await Promise.all(
+          (await caches.keys()).map(async (name) =>
+            (await (await caches.open(name)).keys()).map(
+              (r) => new URL(r.url).pathname,
+            ),
+          ),
+        )
+      ).flat(),
+    ),
+  ).toEqual(["/offline-v1.html"]);
+  await context.setOffline(true);
+  try {
+    await page.goto("/planning");
+    await expect(
+      page.getByRole("heading", { name: "Anda sedang luring" }),
+    ).toBeVisible();
+    await expect(page.locator("form,input")).toHaveCount(0);
+  } finally {
+    await context.setOffline(false);
   }
 });

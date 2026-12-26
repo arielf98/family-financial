@@ -7,18 +7,37 @@ export default defineConfig(({ mode }) => {
     throw Error(
       "Only the local Worker origin is allowed during local development",
     );
-  const target =
-    mode === "test" ? "http://127.0.0.1:18787" : url || "http://127.0.0.1:8787";
+  const demo = mode === "demo";
+  const { MSF_RELEASE_API: api, MSF_RELEASE_SHA: sha } = loadEnv(
+    mode,
+    ".",
+    "MSF_RELEASE_",
+  );
+  if (
+    (api || sha) &&
+    (mode !== "production" ||
+      !/^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$/.test(api ?? "") ||
+      !/^[a-f0-9]{40}$/.test(sha ?? ""))
+  )
+    throw Error("Invalid release configuration");
+  const target = demo
+    ? "'none'"
+    : api
+      ? api
+      : mode === "test"
+        ? "http://127.0.0.1:18787"
+        : url || "http://127.0.0.1:8787";
   const headers = {
     "Content-Security-Policy":
       "default-src 'self'; connect-src " +
-      target +
+      (demo ? target : "'self' " + target) +
       "; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; worker-src 'self'; script-src 'self'",
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
   };
   return {
+    publicDir: demo ? false : "public",
     resolve: {
       alias: {
         "@": decodeURIComponent(new URL("./src", import.meta.url).pathname),
@@ -29,13 +48,30 @@ export default defineConfig(({ mode }) => {
       tailwind(),
       {
         name: "pages-security-headers",
+        transformIndexHtml: {
+          order: "pre",
+          handler(html) {
+            return demo
+              ? html
+                  .replace("/src/main.tsx", "/src/demo.tsx")
+                  .replace(/<link rel="manifest"[^>]*>/, "")
+              : html;
+          },
+        },
         generateBundle() {
+          this.emitFile({
+            type: "asset",
+            fileName: "version.json",
+            source: JSON.stringify({
+              version: sha || (demo ? "demo" : "local"),
+            }),
+          });
           const source =
             "/*\n" +
             Object.entries(headers)
               .map(([key, value]) => "  " + key + ": " + value)
               .join("\n") +
-            "\n";
+            "\n  Cache-Control: no-cache\n/assets/*\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n";
           this.emitFile({ type: "asset", fileName: "_headers", source });
         },
       },
@@ -45,7 +81,8 @@ export default defineConfig(({ mode }) => {
         deny: [
           ".env",
           ".env.*",
-          "*.{crt,pem,key,sqlite,sqlite3,db}",
+          "**/*.{crt,pem,asc,pfx,p12,key,gpg,age,sqlite,sqlite3,db,sql,csv}",
+          "**/backups/**",
           "**/.git/**",
           "**/.wrangler/**",
           "**/.dev.vars*",
