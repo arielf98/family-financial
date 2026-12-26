@@ -6,7 +6,11 @@
   "workers_dev": false,
   "preview_urls": false,
   "send_metrics": false,
-  "vars": { "APP_ORIGIN": "http://localhost:5173", "VERSION": "local" },
+  "vars": {
+    "APP_ORIGIN": "http://localhost:5173",
+    "VERSION": "local",
+    "API_ORIGIN": "http://127.0.0.1:8787",
+  },
   "d1_databases": [
     {
       "binding": "DB",

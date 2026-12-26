@@ -124,20 +124,36 @@ api.post("/transactions/export", async (c) => {
   if (input.cursor && c.req.header("X-Revision") !== String(start))
     throw new Problem(409, "STALE");
   const result = await search(c, { ...input, limit: 100 });
-  if ((await revision()) !== start) throw new Problem(409, "STALE");
+  if (start === null) throw new Problem(409, "STALE");
+  const guard = db
+    .prepare(
+      "SELECT w.revision FROM workspaces w JOIN members m ON m.workspace=w.id JOIN sessions a ON a.member=m.id WHERE w.id=? AND m.id=? AND m.disabled=0 AND m.role='owner' AND a.digest=? AND a.expires>unixepoch() AND a.created>=unixepoch()-300",
+    )
+    .bind(s.workspace, s.id, c.var.digest);
+  const statements = [];
   if (!input.cursor)
-    await db
-      .prepare(
-        `INSERT INTO audit(id,workspace,actor,action,resource,created,request_id) VALUES(?,?,?,'export',?,unixepoch(),?)`,
-      )
-      .bind(
-        crypto.randomUUID(),
-        s.workspace,
-        s.id,
-        s.workspace,
-        c.var.requestId,
-      )
-      .run();
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO audit(id,workspace,actor,action,resource,created,request_id) SELECT ?,?,m.id,'export',?,unixepoch(),? FROM members m JOIN sessions a ON a.member=m.id JOIN workspaces w ON w.id=m.workspace WHERE m.id=? AND m.workspace=? AND m.role='owner' AND m.disabled=0 AND a.digest=? AND a.created>=unixepoch()-300 AND a.expires>unixepoch() AND w.revision=?`,
+        )
+        .bind(
+          crypto.randomUUID(),
+          s.workspace,
+          s.workspace,
+          c.var.requestId,
+          s.id,
+          s.workspace,
+          c.var.digest,
+          start,
+        ),
+    );
+  const batch = await db.batch<{ revision: number }>([...statements, guard]);
+  if (
+    batch.at(-1)?.results[0]?.revision !== start ||
+    (!input.cursor && batch[0]?.meta.changes !== 1)
+  )
+    throw new Problem(409, "STALE");
   return ok(c, { ...result, revision: start });
 });
 export default api;

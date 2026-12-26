@@ -156,9 +156,15 @@ function Home({ session, t, controls, clear }: Props) {
   async function logout(all = false) {
     try {
       await request("/auth/logout", "POST", { all });
+    } catch {
+      window.alert(
+        t(
+          "Pencabutan sesi di server belum terkonfirmasi. Sesi dapat aktif hingga 15 menit.",
+          "Server sign-out unconfirmed. Sessions may remain active for up to 15 minutes.",
+        ),
+      );
+    } finally {
       clear();
-    } catch (e) {
-      setError(errorText(e, t));
     }
   }
   const ctx = family ? { family, t, base, session, masked, money } : undefined;

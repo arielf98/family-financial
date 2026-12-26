@@ -16,12 +16,14 @@ app.use("*", async (c, next) => {
   );
   c.header("Vary", "Origin");
   const origin = c.req.header("Origin");
-  // Local configuration only. Provisioning any remote host is a separate release decision.
-  if (
-    c.env.APP_ORIGIN !== "http://localhost:5173" ||
-    !c.env.DB ||
-    !c.env.VERSION
-  )
+  const local =
+    c.env.VERSION === "local" && c.env.APP_ORIGIN === "http://localhost:5173";
+  const release =
+    /^[0-9a-f]{40}$/.test(c.env.VERSION) &&
+    /^https:\/\/[a-z0-9-]+\.pages\.dev$/.test(c.env.APP_ORIGIN) &&
+    /^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$/.test(c.env.API_ORIGIN) &&
+    new URL(c.req.url).origin === c.env.API_ORIGIN;
+  if (!c.env.DB || (!local && !release))
     throw new Problem(503, "CONFIGURATION");
   const agent = c.req.path.startsWith("/api/v1/agent/");
   if (

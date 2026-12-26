@@ -1,0 +1,1 @@
+{"name":"My Small Family","short_name":"MSF","start_url":"/","scope":"/","display":"standalone","theme_color":"#064e3b","background_color":"#f8fafc","icons":[{"src":"/home192.png","sizes":"192x192","type":"image/png"},{"src":"/home512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}

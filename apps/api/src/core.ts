@@ -2,7 +2,11 @@ import type { Context } from "hono";
 import { z } from "zod";
 import type { Session } from "@msf/shared";
 export type Config = {
-  Bindings: Env;
+  Bindings: Omit<Env, "APP_ORIGIN" | "VERSION" | "API_ORIGIN"> & {
+    APP_ORIGIN: string;
+    API_ORIGIN: string;
+    VERSION: string;
+  };
   Variables: { requestId: string; session: Session; digest: string };
 };
 export type Ctx = Context<Config>;

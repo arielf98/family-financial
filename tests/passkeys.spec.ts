@@ -922,3 +922,47 @@ test("agent key, three structured expenses, human approval, duplicate rejection 
     await mf.dispose();
   }
 });
+test("keyboard access, language and private offline fallback", async ({
+  page,
+  context,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "English" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  for (const width of [320, 375, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 750 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.reload();
+  expect(
+    await page.evaluate(async () =>
+      (
+        await Promise.all(
+          (await caches.keys()).map(async (name) =>
+            (await (await caches.open(name)).keys()).map(
+              (r) => new URL(r.url).pathname,
+            ),
+          ),
+        )
+      ).flat(),
+    ),
+  ).toEqual(["/offline-v1.html"]);
+  await context.setOffline(true);
+  try {
+    await page.goto("/planning");
+    await expect(
+      page.getByRole("heading", { name: "Anda sedang luring" }),
+    ).toBeVisible();
+    await expect(page.locator("form,input")).toHaveCount(0);
+  } finally {
+    await context.setOffline(false);
+  }
+});

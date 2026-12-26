@@ -179,10 +179,12 @@ function App() {
     };
     document.addEventListener("visibilitychange", resume);
     window.addEventListener("signed-out", clear);
+    window.addEventListener("pagehide", clear);
     return () => {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("signed-out", clear);
+      window.removeEventListener("pagehide", clear);
     };
   }, [session]);
   const controls = (
@@ -226,3 +228,5 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
+if (import.meta.env.PROD && "serviceWorker" in navigator)
+  void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
