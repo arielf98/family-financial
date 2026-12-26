@@ -95,6 +95,21 @@ test("local passkey enrollment, replay, logout and discoverable login", async ({
     await expect(page.getByRole("alert")).toBeVisible();
     await page.getByRole("button", { name: "Masuk dengan passkey" }).click();
     await expect(page.getByText("Keluarga Nusa").first()).toBeVisible();
+    await page.route("**/auth/logout", (route) => route.abort());
+    let warned = false;
+    page.once("dialog", async (dialog) => {
+      warned = dialog.message().includes("15 menit");
+      await dialog.accept();
+    });
+    await page
+      .getByRole("button", { name: "Keluar", exact: true })
+      .first()
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Masuk dengan passkey" }),
+    ).toBeVisible();
+    expect(warned).toBe(true);
+    await expect(page.getByText("Keluarga Nusa")).toHaveCount(0);
   } finally {
     await mf.dispose();
   }

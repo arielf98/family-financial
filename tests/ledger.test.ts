@@ -695,6 +695,37 @@ test("atomic publish failure, retry and closed-period reversal", async () => {
   expect((await action(true)).error?.code).toBe("PERIOD_CLOSED");
   expect(await balances()).toEqual(["999798", "200000"]);
 });
+test("freshness loss during import reversal rolls back all rows and receipts", async () => {
+  const { action, stage } = await prepareImport([row(1), row(2)]);
+  await stage();
+  expect((await action()).status).toBe(200);
+  await env.db
+    .prepare(
+      "CREATE TRIGGER age_reverse AFTER UPDATE OF revision ON workspaces BEGIN UPDATE sessions SET created=unixepoch()-301; END",
+    )
+    .run();
+  expect((await action(true)).status).toBe(409);
+  expect(await balances()).toEqual(["999798", "200000"]);
+  expect(
+    await env.db
+      .prepare("SELECT count(*) n FROM audit WHERE action='import-reverse'")
+      .first("n"),
+  ).toBe(0);
+  await env.db.prepare("DROP TRIGGER age_reverse").run();
+  expect((await action(true)).status).toBe(200);
+  expect(await balances()).toEqual(["1000000", "200000"]);
+});
+test("export with revoked authority at the final read returns no data", async () => {
+  await post(expense);
+  await env.db
+    .prepare(
+      "CREATE TRIGGER revoke_export AFTER INSERT ON audit WHEN NEW.action='export' BEGIN UPDATE members SET disabled=1 WHERE role='owner'; END",
+    )
+    .run();
+  const result = await call(tx + "/export", { from: today, to: today });
+  expect(result.status).toBe(409);
+  expect(result.data).toBeUndefined();
+});
 test("maximum file stages in bounded chunks and commits once using indexes", async () => {
   const { action, stage, url } = await prepareImport(
     Array.from({ length: 300 }, (_, i) => row(i + 1, "ref-" + i)),

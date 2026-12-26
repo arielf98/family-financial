@@ -1,0 +1,73 @@
+name: D1 migration
+on:
+  workflow_dispatch:
+    inputs:
+      approved_sha:
+        description: Exact reviewed main SHA
+        type: string
+        required: true
+      confirm:
+        description: Type APPLY after backup and SQL review or leave blank for inspection
+        type: string
+        required: false
+      mode:
+        type: choice
+        required: true
+        options: [inspect, apply]
+      approved_digest:
+        description: Digest from inspection for apply
+        type: string
+      backup:
+        description: Verified encrypted backup SHA-256 or EMPTY for initial empty DB
+        type: string
+permissions:
+  contents: read
+env:
+  WRANGLER_SEND_METRICS: "false"
+  WRANGLER_HIDE_BANNER: "true"
+jobs:
+  local:
+    if: github.ref == 'refs/heads/main' && vars.PRODUCTION_ENABLED == 'true' && inputs.approved_sha == github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: ./.github/actions/quality
+  migration:
+    needs: local
+    if: github.ref == 'refs/heads/main' && vars.PRODUCTION_ENABLED == 'true' && inputs.approved_sha == github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    environment: production
+    concurrency:
+      group: msf-production
+      queue: max
+    env:
+      ENABLED: ${{ vars.PRODUCTION_ENABLED }}
+      PAGES: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME }}
+      WORKER: ${{ vars.CLOUDFLARE_WORKER_NAME }}
+      API: ${{ vars.PRODUCTION_API_URL }}
+      APP: ${{ vars.PUBLIC_APP_ORIGIN }}
+      DB_ID: ${{ vars.CLOUDFLARE_D1_DATABASE_ID }}
+      DB_NAME: ${{ vars.CLOUDFLARE_D1_DATABASE_NAME }}
+      TASK: migration
+      TESTED_SHA: ${{ inputs.approved_sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: ./.github/actions/setup
+      - name: migration
+        run: node scripts/ops/actions.mjs migration
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ inputs.mode == 'apply' && secrets.D1_MIGRATION_TOKEN || secrets.D1_READ_TOKEN }}
+          CONFIRM: ${{ inputs.confirm }}
+          MODE: ${{ inputs.mode }}
+          APPROVED: ${{ inputs.approved_digest }}
+          BACKUP: ${{ inputs.backup }}

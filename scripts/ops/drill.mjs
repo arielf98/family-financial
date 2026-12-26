@@ -19,7 +19,7 @@ import {
   wrangler,
   checksum,
 } from "./tools.mjs";
-import { seal, decrypt, tables, ephemeral } from "./backup.mjs";
+import { backup, seal, decrypt, tables, ephemeral } from "./backup.mjs";
 
 const dbId = randomUUID();
 function local(dir) {
@@ -204,6 +204,28 @@ async function fixture(db) {
       time + 900,
     ),
   ]);
+  const later = randomUUID();
+  await db.batch([
+    ...Array.from({ length: 82 }, (_, i) =>
+      statement(
+        "INSERT INTO categories(id,workspace,name,normalized,kind,color,icon,archived) VALUES(?,?,?,?,'expense','blue','cart',1)",
+        randomUUID(),
+        w,
+        "Archived " + i,
+        "archived " + i,
+      ),
+    ),
+    statement(
+      "INSERT INTO categories(id,workspace,name,normalized,kind,color,icon) VALUES(?,?,'Merged','merged','expense','blue','cart')",
+      later,
+      w,
+    ),
+    statement(
+      "UPDATE categories SET merged=? WHERE archived=1 AND workspace=?",
+      later,
+      w,
+    ),
+  ]);
 }
 async function restore(db, src) {
   requireSafe(
@@ -219,7 +241,12 @@ async function restore(db, src) {
     "UPDATE agent_keys SET revoked=coalesce(revoked,unixepoch()),digest=lower(hex(randomblob(32))); UPDATE workspaces SET revision=revision+1",
   );
   for (const table of tables) {
-    const query = src.prepare("SELECT * FROM " + table + " ORDER BY rowid");
+    const categories = table === "categories";
+    const query = src.prepare(
+      "SELECT * FROM " +
+        table +
+        (categories ? " ORDER BY parent IS NOT NULL,rowid" : " ORDER BY rowid"),
+    );
     query.setReadBigInts(true);
     const columns = query.columns().map((c) => c.name);
     requireSafe(
@@ -240,20 +267,39 @@ async function restore(db, src) {
       rows.push(
         insert.bind(
           ...columns.map((c) =>
-            typeof row[c] === "bigint" ? String(row[c]) : row[c],
+            categories && c === "merged"
+              ? null
+              : typeof row[c] === "bigint"
+                ? String(row[c])
+                : row[c],
           ),
         ),
       );
       if (rows.length === 40) await db.batch(rows.splice(0));
     }
-    if (rows.length) await db.batch(rows);
+    if (rows.length) await db.batch(rows.splice(0));
+    // A merge can reference a later category in another batch.
+    if (categories) {
+      const merge = db.prepare(
+        "UPDATE categories SET merged=? WHERE workspace=? AND id=?",
+      );
+      for (const row of src
+        .prepare(
+          "SELECT id,workspace,merged FROM categories WHERE merged IS NOT NULL",
+        )
+        .iterate()) {
+        rows.push(merge.bind(row.merged, row.workspace, row.id));
+        if (rows.length === 40) await db.batch(rows.splice(0));
+      }
+      if (rows.length) await db.batch(rows);
+    }
     // Compare every restored value as text, including integers beyond JS safe range.
     const select =
       "SELECT " +
       columns.map((c) => 'CAST("' + c + '" AS TEXT)').join() +
       " FROM " +
       table +
-      " ORDER BY rowid";
+      (categories ? " ORDER BY id" : " ORDER BY rowid");
     let offset = 0;
     for (;;) {
       const chunk = await db
@@ -394,9 +440,20 @@ async function drill(dir) {
     }
     requireSafe(rejected, "WRONG_RECIPIENT_ACCEPTED");
     const encrypted = join(dir, "encrypted");
-    mkdirSync(encrypted);
-    const { output, hash } = seal(encrypted, file, pub, fingerprint);
     unlinkSync(file);
+    const hash = await backup(
+      join(origin, "wrangler.json"),
+      null,
+      pub,
+      fingerprint,
+      encrypted,
+    );
+    const output = join(encrypted, "backup.sql.gpg");
+    requireSafe(
+      readFileSync(join(encrypted, "backup.sha256"), "utf8").trim() ===
+        hash + "  backup.sql.gpg",
+      "DIGEST_FILE",
+    );
     console.log("Synthetic D1 export and GPG encryption passed");
     const damaged = join(dir, "damaged.gpg"),
       bytes = readFileSync(output);

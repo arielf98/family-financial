@@ -5,55 +5,68 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
+env:
+  WRANGLER_SEND_METRICS: "false"
+  WRANGLER_HIDE_BANNER: "true"
 jobs:
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 16
-    env:
-      WRANGLER_SEND_METRICS: "false"
-      WRANGLER_HIDE_BANNER: "true"
+    timeout-minutes: 20
+    outputs:
+      kind: ${{ steps.changes.outputs.kind }}
+      digest: ${{ steps.verify.outputs.digest }}
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+          ref: ${{ github.sha }}
           fetch-depth: 0
       - id: changes
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          PREVIEW: ${{ vars.PREVIEW_ENABLED == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type == 'User' && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),github.event.pull_request.author_association) }}
+          RELEASE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PRODUCTION_ENABLED == 'true' && vars.AUTO_RELEASE == 'true' }}
         run: |
-          echo 'run=true' >> "$GITHUB_OUTPUT"
+          kind=check
           if [[ "$BASE" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            if git diff --quiet "$BASE" HEAD -- . ':(exclude)docs/**' ':(exclude)README.md' ':(exclude)AGENTS.md'; then
-              echo 'run=false' >> "$GITHUB_OUTPUT"
+            if git diff --quiet "$BASE" HEAD -- . ':(exclude)docs/*.md' ':(exclude)README.md' ':(exclude)AGENTS.md'; then
+              kind=docs
+            elif [[ "$PREVIEW" == true ]] && git diff --quiet "$BASE" HEAD -- .github scripts pnpm-lock.yaml pnpm-workspace.yaml '**/package.json' package.json apps/web/vite.config.ts; then
+              kind=preview
+            elif [[ "$RELEASE" == true ]]; then
+              kind=production
             fi
           fi
-      - uses: pnpm/action-setup@a8198c4bff370c8506180b035930dea56dbd5288 # v5
-        if: steps.changes.outputs.run == 'true'
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
+      - id: verify
+        if: steps.changes.outputs.kind != 'docs'
+        uses: ./.github/actions/quality
         with:
-          run_install: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        if: steps.changes.outputs.run == 'true'
+          package: ${{ steps.changes.outputs.kind != 'check' }}
+          api: ${{ steps.changes.outputs.kind == 'production' && vars.PRODUCTION_API_URL || '' }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: steps.verify.outputs.digest != ''
         with:
-          node-version: 24
-          cache: pnpm
-      - name: Verify code, isolated local D1, bundles and browser flows
-        if: steps.changes.outputs.run == 'true'
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm audit --audit-level high
-          pnpm lint
-          pnpm format:check
-          pnpm typecheck
-          pnpm test
-          pnpm db:migrate:local
-          pnpm test:integration
-          pnpm build:web
-          pnpm exec playwright install --with-deps chromium
-          pnpm test:e2e
+          name: bundle-${{ github.sha }}-${{ github.run_attempt }}
+          path: release-out/
+          if-no-files-found: error
+          retention-days: 1
+  preview:
+    needs: checks
+    if: needs.checks.result == 'success' && needs.checks.outputs.kind == 'preview' && github.event_name == 'pull_request'
+    uses: ./.github/workflows/deploy-preview.yml
+    with:
+      digest: ${{ needs.checks.outputs.digest }}
+      tested: ${{ github.sha }}
+  production:
+    needs: checks
+    if: needs.checks.result == 'success' && needs.checks.outputs.kind == 'production' && github.event_name == 'push'
+    uses: ./.github/workflows/deploy-production.yml
+    with:
+      digest: ${{ needs.checks.outputs.digest }}
+      tested: ${{ github.sha }}

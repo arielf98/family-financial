@@ -30,7 +30,7 @@ export default defineConfig(({ mode }) => {
   const headers = {
     "Content-Security-Policy":
       "default-src 'self'; connect-src " +
-      (demo?target:"'self' "+target) +
+      (demo ? target : "'self' " + target) +
       "; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; worker-src 'self'; script-src 'self'",
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
@@ -71,7 +71,7 @@ export default defineConfig(({ mode }) => {
             Object.entries(headers)
               .map(([key, value]) => "  " + key + ": " + value)
               .join("\n") +
-            "\n  Cache-Control: no-cache\n";
+            "\n  Cache-Control: no-cache\n/assets/*\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n";
           this.emitFile({ type: "asset", fileName: "_headers", source });
         },
       },
@@ -81,7 +81,8 @@ export default defineConfig(({ mode }) => {
         deny: [
           ".env",
           ".env.*",
-          "*.{crt,pem,key,sqlite,sqlite3,db}",
+          "**/*.{crt,pem,asc,pfx,p12,key,gpg,age,sqlite,sqlite3,db,sql,csv}",
+          "**/backups/**",
           "**/.git/**",
           "**/.wrangler/**",
           "**/.dev.vars*",

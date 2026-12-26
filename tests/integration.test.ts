@@ -90,6 +90,13 @@ test("minimal health, exact browser origins, body limit and unauthenticated acce
   const health = await call("/health", null);
   expect(await health.json()).toEqual({ status: "ok", version: "local" });
   expect(health.headers.get("cache-control")).toBe("no-store");
+  expect(
+    (
+      await env.mf.dispatchFetch(
+        "https://fixture-api.example.workers.dev/health",
+      )
+    ).status,
+  ).toBe(503);
   const wrong = await call(
     "/foundation",
     owner,

@@ -17,7 +17,14 @@ app.use("*", async (c, next) => {
   c.header("Vary", "Origin");
   const origin = c.req.header("Origin");
   const local =
-    c.env.VERSION === "local" && c.env.APP_ORIGIN === "http://localhost:5173";
+    c.env.VERSION === "local" &&
+    c.env.APP_ORIGIN === "http://localhost:5173" &&
+    [
+      "http://localhost",
+      "http://127.0.0.1:8787",
+      "http://127.0.0.1:18787",
+      "http://localhost:8787",
+    ].includes(new URL(c.req.url).origin);
   const release =
     /^[0-9a-f]{40}$/.test(c.env.VERSION) &&
     /^https:\/\/[a-z0-9-]+\.pages\.dev$/.test(c.env.APP_ORIGIN) &&

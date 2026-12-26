@@ -1,8 +1,25 @@
-# Progress · 2026-12-25
+# Progress · 2026-12-26
+
+## Phase 6 · local security, recovery and release rehearsal
+
+The owner approved local work only. No cloud resources, account settings, hosted Actions runs, deployment, paid service, actual backup key or personal financial records were used. The first hosted test and first release still need separate authorization.
+
+### Results
+
+- [Security review](SECURITY_AUDIT.md) covers authentication, sessions, scopes, browser storage, financial integrity, backup and release controls. Added commit-time freshness checks, a live export authority check, host restrictions and local sign-out on network failure. Prior agent approval requirements remain in force.
+- Frozen offline install, ESLint, formatting, generated Worker types, TypeScript, local D1 migration check and both builds passed. No pending development migrations. 22 unit, 55 isolated integration, 9 Chromium and 5 operations tests passed, 91 in total. The separate encrypted recovery drill also passed. The expected 503 in the release rehearsal is from an intentionally wrong Worker hostname.
+- [Recovery](BACKUP_RECOVERY.md) took 6.605 seconds for a small synthetic fixture on the final run, including key creation, fresh migrations, export, encryption, corruption checks, restore and verification. Recovered balances were Rp617,500 and Rp500,000, total Rp1,117,500. Net expense was Rp82,500 and income zero. Every retained field matched after deliberate access invalidation and revision advance. A test spanning 84 categories verified later merge destinations and multiple batches. This timing is not a production recovery estimate.
+- Added PWA manifest, two icons and offline notice, with immutable caching for hashed assets. Virtual passkeys, keyboard language switch, reduced motion and mobile through desktop layouts passed. Local repeated expense medians including refresh were 268 ms at 1440 px and 265 ms at 375 px. Local initial JavaScript and CSS were 85,718 and 5,771 bytes gzip respectively. Wrangler reported a 329.01 KiB compressed Worker. These are local measurements only.
+- [Five workflows and two composite actions](CI_CD.md) passed YAML and shell checks. Checked 437 dependency integrity records and selected credential patterns. Isolated release tests checked artifact identity, migration approvals, wrong host, partial version mismatch, simulated application rollback and auth smoke. Rehearsal used separate stamps on the same code, no production rollback or D1 rewind.
+- Development servers resumed. Direct local UI and health returned 200. Private session and agent wallet endpoints returned 401 unauthenticated. Browser-origin agent access returned 403. All observed API responses used no-store.
+
+### Remaining gates
+
+Production and preview are disabled by default. Registry advisory checks, GitHub runner behavior, environment protections, actual permissions, edge CPU and quotas, physical passkeys, assistive technology and owner recovery cutover remain unverified. The [deployment checklist](DEPLOYMENT.md) and [security review](SECURITY_AUDIT.md) are release gates. Use synthetic fixtures until explicitly authorized.
 
 ## Phase 5 · local agent API and human approval
 
-The owner authorized Phase 5 with mandatory human approval and local testing only. No staging resources, hosted tests, deployment, publication, real agent, paid API or production records were used. Phase 6 remains outside this milestone.
+The owner authorized Phase 5 with mandatory human approval and local testing only. No staging resources, hosted tests, deployment, publication, real agent, paid API or production records were used. Phase 6 was outside this earlier milestone.
 
 ### Delivered
 

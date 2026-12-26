@@ -159,7 +159,9 @@ export function seal(dir, file, publicKey, fingerprint) {
 }
 export function decrypt(dir, encrypted, expected, home) {
   requireSafe(
-    /^[a-f0-9]{64}$/.test(expected) && checksum(encrypted) === expected,
+    statSync(encrypted).size <= 64 * 1024 * 1024 &&
+      /^[a-f0-9]{64}$/.test(expected) &&
+      checksum(encrypted) === expected,
     "DIGEST_MISMATCH",
   );
   const file = join(dir, "restored.sql");
@@ -171,6 +173,8 @@ export function decrypt(dir, encrypted, expected, home) {
       home,
       "--batch",
       "--no-auto-key-retrieve",
+      "--max-output",
+      "134217728",
       "--output",
       file,
       "--decrypt",
